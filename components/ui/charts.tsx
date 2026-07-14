@@ -135,16 +135,23 @@ export function Donut({
 export type Bar = { label: string; value: number };
 
 /**
- * Barras verticais com **escala uniforme** (viewBox único), rótulo do mês
- * embaixo, valor **compacto** no topo (o completo vai no tooltip), clique
- * opcional e destaque no hover. Suporta negativos sem estourar o card.
+ * Barras verticais com **escala uniforme** (viewBox único). Tem **eixo Y** à
+ * esquerda (ticks em formato compacto + linhas de grade horizontais), rótulo
+ * do mês no eixo X, valor **compacto** no topo de cada barra (o completo vai
+ * no tooltip; some quando não cabe), clique opcional e destaque no hover.
+ * Suporta negativos e reserva margem para que nada estoure o viewBox/card.
+ *
+ * `formatLabel` (default: `formatValue`) formata tanto os ticks do eixo Y
+ * quanto os rótulos no topo das barras. `axisWidth` reserva a margem esquerda
+ * para os rótulos do eixo — todas as props novas são opcionais.
  */
 export function Bars({
   data,
-  width = 320,
-  height = 172,
+  width = 360,
+  height = 184,
   formatValue = (n) => String(n),
   formatLabel,
+  axisWidth = 52,
   onBarClick,
   className,
 }: {
@@ -153,27 +160,54 @@ export function Bars({
   height?: number;
   formatValue?: (n: number) => string;
   formatLabel?: (n: number) => string;
+  axisWidth?: number;
   onBarClick?: (index: number) => void;
   className?: string;
 }) {
   const { ref, tip, move, hide } = useTooltip();
   const [hover, setHover] = useState<number | null>(null);
   const rotulo = formatLabel ?? formatValue;
-  const max = Math.max(...data.map((d) => Math.abs(d.value)), 1) * 1.2;
+
+  // Margens: eixo Y à esquerda, folga à direita, rótulos de valor no topo,
+  // faixa de rótulos de mês (eixo X) embaixo.
+  const padLeft = axisWidth;
+  const padRight = 10;
+  const padTop = 18;
+  const xAxisH = 20;
+  const plotLeft = padLeft;
+  const plotRight = width - padRight;
+  const plotTop = padTop;
+  const plotBottom = height - xAxisH;
+  const plotW = plotRight - plotLeft;
+  const plotH = plotBottom - plotTop;
+
   const n = data.length || 1;
-  const slot = width / n;
+  const slot = plotW / n;
   const bw = Math.min(slot * 0.5, 46);
 
-  const padTop = 16;
-  const padBottom = 20;
-  const hasNeg = data.some((d) => d.value < 0);
-  const zeroY = hasNeg
-    ? padTop + (height - padTop - padBottom) * 0.6
-    : height - padBottom;
-  const scale =
-    (hasNeg
-      ? Math.max(zeroY - padTop, height - padBottom - zeroY)
-      : height - padBottom - padTop) / max;
+  // Domínio simétrico proporcional: reserva `headroom` acima/abaixo para os
+  // rótulos e mantém uma escala única para positivos e negativos.
+  const headroom = 1.14;
+  const posMax = Math.max(0, ...data.map((d) => d.value));
+  const negMax = Math.max(0, ...data.map((d) => -d.value));
+  const domainPos = posMax * headroom;
+  const domainNeg = negMax * headroom;
+  const domainTotal = domainPos + domainNeg || 1;
+  const scale = plotH / domainTotal;
+  const zeroY = plotTop + domainPos * scale;
+
+  // Ticks do eixo Y (0, metade e máximo de cada lado presente), alinhados às
+  // linhas de grade. Derivados da geometria para casar exatamente com o plot.
+  const posSpan = (zeroY - plotTop) / scale; // valor no topo do plot
+  const negSpan = (plotBottom - zeroY) / scale; // magnitude no fundo do plot
+  const ticks: { v: number; y: number }[] = [];
+  for (const f of [1, 0.5]) {
+    if (posSpan > 0) ticks.push({ v: posSpan * f, y: zeroY - posSpan * f * scale });
+  }
+  ticks.push({ v: 0, y: zeroY });
+  for (const f of [0.5, 1]) {
+    if (negSpan > 0) ticks.push({ v: -negSpan * f, y: zeroY + negSpan * f * scale });
+  }
 
   return (
     <div ref={ref} className={cn("relative", className)}>
@@ -186,19 +220,39 @@ export function Bars({
           setHover(null);
         }}
       >
-        <line
-          x1={0}
-          y1={zeroY}
-          x2={width}
-          y2={zeroY}
-          stroke="var(--border)"
-          strokeWidth={1}
-        />
+        {/* Grade horizontal + rótulos do eixo Y */}
+        {ticks.map((t) => (
+          <g key={`y${t.v}`}>
+            <line
+              x1={plotLeft}
+              y1={t.y}
+              x2={plotRight}
+              y2={t.y}
+              stroke="var(--border)"
+              strokeWidth={1}
+              opacity={t.v === 0 ? 1 : 0.4}
+            />
+            <text
+              x={plotLeft - 6}
+              y={t.y + 3}
+              textAnchor="end"
+              className="fill-muted-foreground"
+              style={{ fontSize: 9 }}
+            >
+              {rotulo(t.v)}
+            </text>
+          </g>
+        ))}
         {data.map((d, i) => {
           const h = Math.abs(d.value) * scale;
-          const x = i * slot + (slot - bw) / 2;
+          const x = plotLeft + i * slot + (slot - bw) / 2;
           const y = d.value >= 0 ? zeroY - h : zeroY;
-          const cx = i * slot + slot / 2;
+          const cx = plotLeft + i * slot + slot / 2;
+          // Rótulo de valor: acima (positivo) / abaixo (negativo) da barra,
+          // mas só quando cabe na área do plot — senão fica só no tooltip.
+          const labelY = d.value >= 0 ? y - 4 : y + h + 11;
+          const labelFits =
+            d.value >= 0 ? labelY >= plotTop + 2 : labelY <= plotBottom - 1;
           return (
             <g
               key={d.label}
@@ -212,10 +266,10 @@ export function Bars({
               onClick={() => onBarClick?.(i)}
             >
               <rect
-                x={i * slot}
-                y={padTop}
+                x={plotLeft + i * slot}
+                y={plotTop}
                 width={slot}
-                height={height - padTop}
+                height={plotBottom - plotTop}
                 fill="transparent"
               />
               <rect
@@ -227,15 +281,17 @@ export function Bars({
                 fill={d.value >= 0 ? "var(--chart-1)" : "var(--deve)"}
                 opacity={hover === null || hover === i ? 1 : 0.45}
               />
-              <text
-                x={cx}
-                y={d.value >= 0 ? y - 4 : y + h + 11}
-                textAnchor="middle"
-                className="fill-muted-foreground"
-                style={{ fontSize: 9 }}
-              >
-                {rotulo(d.value)}
-              </text>
+              {labelFits ? (
+                <text
+                  x={cx}
+                  y={labelY}
+                  textAnchor="middle"
+                  className="fill-muted-foreground"
+                  style={{ fontSize: 9 }}
+                >
+                  {rotulo(d.value)}
+                </text>
+              ) : null}
               <text
                 x={cx}
                 y={height - 6}
