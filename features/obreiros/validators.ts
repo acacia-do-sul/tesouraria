@@ -22,6 +22,13 @@ export const novoObreiroSchema = z.object({
 });
 export type NovoObreiroInput = z.infer<typeof novoObreiroSchema>;
 
+/** Edição da identidade (nome + PLACET) via modal no cabeçalho da ficha. */
+export const editarObreiroSchema = z.object({
+  nome: z.string().trim().min(1, "Informe o nome"),
+  placet: z.number().int().positive("PLACET inválido"),
+});
+export type EditarObreiroInput = z.infer<typeof editarObreiroSchema>;
+
 /** Campos editáveis in-place (relacionamento NÃO — é agendamento). */
 export const CAMPOS_EDITAVEIS = [
   "grau",

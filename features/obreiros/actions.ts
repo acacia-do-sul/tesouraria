@@ -16,6 +16,7 @@ import {
   agendamentoSchema,
   ajusteSchema,
   type CampoEditavel,
+  editarObreiroSchema,
   novoObreiroSchema,
   pagamentoSchema,
 } from "./validators";
@@ -43,6 +44,23 @@ export async function criarObreiro(input: unknown): Promise<ObreiroResult> {
   } catch {
     return { error: "PLACET já cadastrado" };
   }
+}
+
+/** Edita a identidade (nome + PLACET). PLACET é único. */
+export async function editarObreiro(
+  id: number,
+  input: unknown,
+): Promise<ObreiroResult> {
+  await requireSession();
+  const p = editarObreiroSchema.safeParse(input);
+  if (!p.success) return { error: p.error.issues[0]?.message ?? INVALIDO };
+  try {
+    await db.update(obreiros).set(p.data).where(eq(obreiros.id, id));
+  } catch {
+    return { error: "PLACET já cadastrado" };
+  }
+  revalidarFicha(id);
+  return {};
 }
 
 // mapeamento de validação por campo editável in-place

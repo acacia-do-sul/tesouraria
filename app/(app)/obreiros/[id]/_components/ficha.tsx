@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ChevronLeft, Minus, Plus } from "lucide-react";
+import { CalendarClock, ChevronLeft, Minus, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { formatBRL } from "@/lib/money";
 import { AdjPanel } from "./adj-panel";
 import { AgendamentosList } from "./agendamentos-list";
 import { DadosCadastrais } from "./dados-cadastrais";
+import { EditarObreiroModal } from "./editar-obreiro-modal";
 import { ExtratoList } from "./extrato-list";
 import { PayPanel } from "./pay-panel";
 import { SchedPanel } from "./sched-panel";
@@ -51,6 +52,7 @@ export function Ficha({
   contas: ContaOption[];
 }) {
   const [panel, setPanel] = useState<Panel>(null);
+  const [editarOpen, setEditarOpen] = useState(false);
   const fechar = () => setPanel(null);
   const sugestao = Math.abs(Math.min(saldo, 0)) || obreiro.mensalidade;
 
@@ -78,9 +80,19 @@ export function Ficha({
           {initials(obreiro.nome)}
         </span>
         <div className="flex-1">
-          <h2 className="text-xl font-semibold tracking-tight">
-            {obreiro.nome}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-semibold tracking-tight">
+              {obreiro.nome}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setEditarOpen(true)}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              title="Editar nome e PLACET"
+            >
+              <Pencil className="size-3" /> editar
+            </button>
+          </div>
           <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
             <span className="font-mono">PLACET {obreiro.placet}</span> ·
             <span>{obreiro.relLabel}</span>
@@ -187,6 +199,14 @@ export function Ficha({
           />
         </div>
       </div>
+
+      <EditarObreiroModal
+        open={editarOpen}
+        onOpenChange={setEditarOpen}
+        id={obreiro.id}
+        nome={obreiro.nome}
+        placet={obreiro.placet}
+      />
     </div>
   );
 }
