@@ -1,0 +1,7 @@
+# Normaliza finais de linha: LF no repositório para todo texto.
+* text=auto eol=lf
+
+# Binários — nunca normalizar.
+*.png binary
+*.xlsx binary
+*.ico binary

@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: acacia-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: acacia
+      POSTGRES_PASSWORD: acacia
+      POSTGRES_DB: acacia
+    ports:
+      - "5433:5432"
+    volumes:
+      - acacia-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acacia -d acacia"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  acacia-pgdata:
