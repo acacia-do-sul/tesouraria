@@ -12,6 +12,19 @@ export function formatBRL(centavos: number): string {
   });
 }
 
+/** Formata centavos de forma compacta para rótulos de gráfico. Ex.: 580000 → `R$ 5,8 mil`. */
+export function formatBRLCompact(centavos: number): string {
+  const reais = centavos / 100;
+  const sign = reais < 0 ? "-" : "";
+  const abs = Math.abs(reais);
+  if (abs >= 1000) {
+    return `${sign}R$ ${(abs / 1000).toLocaleString("pt-BR", {
+      maximumFractionDigits: 1,
+    })} mil`;
+  }
+  return `${sign}R$ ${abs.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+}
+
 /** Converte reais (number) para centavos inteiros. Ex.: 178 → 17800. */
 export function reaisToCentavos(reais: number): number {
   return Math.round(reais * 100);

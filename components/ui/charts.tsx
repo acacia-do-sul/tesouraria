@@ -41,14 +41,15 @@ function Tooltip({ x, y, children }: { x: number; y: number; children: ReactNode
 
 export type Slice = { label: string; value: number; color?: string };
 
-/** Donut com total no centro e tooltip por fatia no hover. */
+/** Donut com total contido no centro, tooltip por fatia e clique opcional. */
 export function Donut({
   data,
-  size = 140,
-  thickness = 18,
+  size = 148,
+  thickness = 16,
   formatValue = (n) => String(n),
   centerTop,
   centerBottom,
+  onSliceClick,
   className,
 }: {
   data: Slice[];
@@ -57,6 +58,7 @@ export function Donut({
   formatValue?: (n: number) => string;
   centerTop?: ReactNode;
   centerBottom?: ReactNode;
+  onSliceClick?: (index: number) => void;
   className?: string;
 }) {
   const { ref, tip, move, hide } = useTooltip();
@@ -64,6 +66,7 @@ export function Donut({
   const denom = total || 1;
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;
+  const innerBox = size - thickness * 2 - 10;
   let offset = 0;
 
   return (
@@ -87,7 +90,10 @@ export function Donut({
                 strokeWidth={thickness}
                 strokeDasharray={`${dash} ${c - dash}`}
                 strokeDashoffset={-offset}
-                className="cursor-pointer transition-[stroke-width] hover:[stroke-width:var(--hw)]"
+                className={cn(
+                  "transition-[stroke-width] hover:[stroke-width:var(--hw)]",
+                  onSliceClick && "cursor-pointer",
+                )}
                 style={{ "--hw": `${thickness + 4}px` } as React.CSSProperties}
                 onMouseMove={move(
                   <span>
@@ -96,6 +102,7 @@ export function Donut({
                   </span>,
                 )}
                 onMouseLeave={hide}
+                onClick={() => onSliceClick?.(i)}
               />
             );
             offset += dash;
@@ -104,7 +111,10 @@ export function Donut({
         </g>
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-lg font-semibold tabular leading-none">
+        <span
+          className="truncate text-center font-semibold tabular leading-none"
+          style={{ maxWidth: innerBox, fontSize: 15 }}
+        >
           {centerTop ?? formatValue(total)}
         </span>
         {centerBottom ? (
@@ -126,23 +136,29 @@ export type Bar = { label: string; value: number };
 
 /**
  * Barras verticais com **escala uniforme** (viewBox único), rótulo do mês
- * embaixo, valor no topo de cada barra e tooltip no hover. Suporta negativos.
+ * embaixo, valor **compacto** no topo (o completo vai no tooltip), clique
+ * opcional e destaque no hover. Suporta negativos sem estourar o card.
  */
 export function Bars({
   data,
   width = 320,
-  height = 168,
+  height = 172,
   formatValue = (n) => String(n),
+  formatLabel,
+  onBarClick,
   className,
 }: {
   data: Bar[];
   width?: number;
   height?: number;
   formatValue?: (n: number) => string;
+  formatLabel?: (n: number) => string;
+  onBarClick?: (index: number) => void;
   className?: string;
 }) {
   const { ref, tip, move, hide } = useTooltip();
   const [hover, setHover] = useState<number | null>(null);
+  const rotulo = formatLabel ?? formatValue;
   const max = Math.max(...data.map((d) => Math.abs(d.value)), 1) * 1.2;
   const n = data.length || 1;
   const slot = width / n;
@@ -151,8 +167,13 @@ export function Bars({
   const padTop = 16;
   const padBottom = 20;
   const hasNeg = data.some((d) => d.value < 0);
-  const zeroY = hasNeg ? padTop + (height - padTop - padBottom) * 0.6 : height - padBottom;
-  const scale = (hasNeg ? Math.max(zeroY - padTop, height - padBottom - zeroY) : height - padBottom - padTop) / max;
+  const zeroY = hasNeg
+    ? padTop + (height - padTop - padBottom) * 0.6
+    : height - padBottom;
+  const scale =
+    (hasNeg
+      ? Math.max(zeroY - padTop, height - padBottom - zeroY)
+      : height - padBottom - padTop) / max;
 
   return (
     <div ref={ref} className={cn("relative", className)}>
@@ -181,15 +202,22 @@ export function Bars({
           return (
             <g
               key={d.label}
+              className={onBarClick ? "cursor-pointer" : undefined}
               onMouseMove={move(
                 <span>
                   <b>{d.label}</b> · {formatValue(d.value)}
                 </span>,
               )}
               onMouseEnter={() => setHover(i)}
+              onClick={() => onBarClick?.(i)}
             >
-              {/* área de hover cobrindo o slot inteiro */}
-              <rect x={i * slot} y={padTop} width={slot} height={height - padTop} fill="transparent" />
+              <rect
+                x={i * slot}
+                y={padTop}
+                width={slot}
+                height={height - padTop}
+                fill="transparent"
+              />
               <rect
                 x={x}
                 y={y}
@@ -199,7 +227,6 @@ export function Bars({
                 fill={d.value >= 0 ? "var(--chart-1)" : "var(--deve)"}
                 opacity={hover === null || hover === i ? 1 : 0.45}
               />
-              {/* valor no topo (ou abaixo, se negativo) */}
               <text
                 x={cx}
                 y={d.value >= 0 ? y - 4 : y + h + 11}
@@ -207,9 +234,8 @@ export function Bars({
                 className="fill-muted-foreground"
                 style={{ fontSize: 9 }}
               >
-                {formatValue(d.value)}
+                {rotulo(d.value)}
               </text>
-              {/* rótulo do mês */}
               <text
                 x={cx}
                 y={height - 6}
