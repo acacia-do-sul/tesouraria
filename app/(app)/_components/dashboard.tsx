@@ -118,7 +118,15 @@ export function Dashboard({ data }: { data: DashboardData }) {
       <div className="grid gap-4 lg:grid-cols-3">
         <ChartCard title="Obreiros por relacionamento" caption="quadro ativo">
           <div className="flex items-center gap-4">
-            <Donut data={relSlices} />
+            <Donut
+              data={relSlices}
+              formatValue={(n) => `${n}`}
+              centerTop={data.obreirosPorRelacionamento.reduce(
+                (a, r) => a + r.value,
+                0,
+              )}
+              centerBottom="ativos"
+            />
             <Legend
               items={relSlices.map((s) => ({
                 label: s.label,
@@ -131,7 +139,12 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
         <ChartCard title="Saldo do período" caption="entradas × saídas do mês">
           <div className="flex items-center gap-4">
-            <Donut data={periodoSlices} />
+            <Donut
+              data={periodoSlices}
+              formatValue={formatBRL}
+              centerTop={<Money centavos={data.mesNet} colorBySign />}
+              centerBottom="resultado"
+            />
             <Legend
               items={periodoSlices.map((s) => ({
                 label: s.label,
@@ -143,7 +156,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
         </ChartCard>
 
         <ChartCard title="Execução de caixa" caption="resultado por mês">
-          <Bars data={barras} />
+          <Bars data={barras} formatValue={formatBRL} />
         </ChartCard>
       </div>
 
