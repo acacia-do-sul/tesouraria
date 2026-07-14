@@ -1,12 +1,19 @@
-/** Home após login (Dashboard). Placeholder até o ticket 10. */
-export default function DashboardPage() {
-  return (
-    <div className="mx-auto w-full max-w-2xl p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Você está autenticado. O painel analítico (KPIs, gráficos, faixa de
-        aviso) entra no ticket 10.
-      </p>
-    </div>
-  );
+import { getDashboard } from "@/features/dashboard/queries";
+import { isCompetencia } from "@/lib/dates";
+import { Dashboard } from "./_components/dashboard";
+
+function competenciaAtual(): string {
+  const agora = new Date();
+  return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string }>;
+}) {
+  const { mes } = await searchParams;
+  const competencia = mes && isCompetencia(mes) ? mes : competenciaAtual();
+  const data = await getDashboard(competencia);
+  return <Dashboard data={data} />;
 }
