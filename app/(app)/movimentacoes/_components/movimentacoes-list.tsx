@@ -1,7 +1,7 @@
 "use client";
 
-import { Plus, Split } from "lucide-react";
-import { useState } from "react";
+import { Plus, Split, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -10,8 +10,17 @@ import {
   DataTable,
   type FilterChip,
 } from "@/components/ui/data-table";
+import { Input } from "@/components/ui/input";
 import { KebabMenu } from "@/components/ui/kebab-menu";
+import { Label } from "@/components/ui/label";
 import { Money } from "@/components/ui/money";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusChip } from "@/components/ui/status-chip";
 import {
   atribuirSimples,
@@ -54,6 +63,35 @@ export function MovimentacoesList({
   const [adding, setAdding] = useState(false);
   const [rateioMov, setRateioMov] = useState<MovimentacaoRow | null>(null);
   const [undoMov, setUndoMov] = useState<MovimentacaoRow | null>(null);
+
+  // Filtros por Plano de Contas, Conta e intervalo de datas (AND entre si e com
+  // os chips de tipo / busca do DataTable). "all" = sem filtro.
+  const [planoId, setPlanoId] = useState("all");
+  const [contaId, setContaId] = useState("all");
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+
+  const filtroAtivo =
+    planoId !== "all" || contaId !== "all" || de !== "" || ate !== "";
+
+  function limparFiltros() {
+    setPlanoId("all");
+    setContaId("all");
+    setDe("");
+    setAte("");
+  }
+
+  const filtradas = useMemo(
+    () =>
+      movimentacoes.filter((m) => {
+        if (planoId !== "all" && m.planoId !== Number(planoId)) return false;
+        if (contaId !== "all" && m.contaId !== Number(contaId)) return false;
+        if (de && m.data < de) return false;
+        if (ate && m.data > ate) return false;
+        return true;
+      }),
+    [movimentacoes, planoId, contaId, de, ate],
+  );
 
   async function onAtribuir(m: MovimentacaoRow, value: string) {
     const res =
@@ -181,10 +219,84 @@ export function MovimentacoesList({
   ];
 
   return (
-    <div className="p-6">
+    <div className="space-y-3 p-6">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">
+            Plano de contas
+          </Label>
+          <Select value={planoId} onValueChange={setPlanoId}>
+            <SelectTrigger className="h-9 w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              {planos.map((p) => (
+                <SelectItem key={p.id} value={String(p.id)}>
+                  {p.nome}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Conta</Label>
+          <Select value={contaId} onValueChange={setContaId}>
+            <SelectTrigger className="h-9 w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas</SelectItem>
+              {contas.map((c) => (
+                <SelectItem key={c.id} value={String(c.id)}>
+                  {c.nome}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">
+            De
+          </Label>
+          <Input
+            id="filtro-de"
+            type="date"
+            value={de}
+            onChange={(e) => setDe(e.target.value)}
+            className="h-9 w-40"
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="filtro-ate" className="text-xs text-muted-foreground">
+            Até
+          </Label>
+          <Input
+            id="filtro-ate"
+            type="date"
+            value={ate}
+            onChange={(e) => setAte(e.target.value)}
+            className="h-9 w-40"
+          />
+        </div>
+        {filtroAtivo ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={limparFiltros}
+            className="gap-1"
+          >
+            <X className="size-4" /> Limpar
+          </Button>
+        ) : null}
+        <span className="ml-auto self-center text-xs text-muted-foreground">
+          {filtradas.length} de {movimentacoes.length}
+        </span>
+      </div>
+
       <DataTable
         columns={columns}
-        data={movimentacoes}
+        data={filtradas}
         getRowKey={(m) => m.id}
         searchText={(m) =>
           `${m.descricao ?? ""} ${m.contaNome} ${m.planoNome ?? ""}`
