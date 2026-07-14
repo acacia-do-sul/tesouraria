@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   Identidade "Console" — ticket 07
+   Tokens shadcn (neutros) sobrepostos com a paleta Console.
+   Semânticas financeiras = eixo SEPARADO do acento (não viram
+   --primary/--destructive). MVP claro; .dark preparado p/ depois.
+   ============================================================ */
+
+:root {
+  --radius: 0.75rem; /* card 12px; controle ~md 10px; chip ~sm 8px */
+
+  /* superfícies claras e arejadas */
+  --background: #ffffff;
+  --foreground: #16181d;
+  --card: #ffffff;
+  --card-foreground: #16181d;
+  --popover: #ffffff;
+  --popover-foreground: #16181d;
+
+  /* acento aço/petróleo */
+  --primary: #0e5e73;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f1f3f5;
+  --secondary-foreground: #16181d;
+  --muted: #f1f3f5;
+  --muted-foreground: #667085;
+  --accent: #f1f3f5;
+  --accent-foreground: #16181d;
+
+  /* destrutivo de UI (vermelho — coincide de hue com "deve", mas é outro eixo) */
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+
+  /* hairlines + foco */
+  --border: #e4e7ec;
+  --input: #e4e7ec;
+  --ring: #0e5e73;
+
+  /* semânticas financeiras (eixo próprio) */
+  --deve: #c0392b;
+  --deve-soft: #fbeae7;
+  --ok: #1b7a4b;
+  --ok-soft: #e6f4ec;
+  --aviso: #b7791f;
+  --aviso-soft: #faf1dd;
+  --info: #1f6feb;
+  --info-soft: #e7f0fe;
+
+  /* gráficos */
+  --chart-1: #0e5e73;
+  --chart-2: #1b7a4b;
+  --chart-3: #b7791f;
+  --chart-4: #1f6feb;
+  --chart-5: #8459b3;
+
+  /* sidebar near-black */
+  --sidebar: #0c1015;
+  --sidebar-foreground: #c4c9d2;
+  --sidebar-primary: #0e5e73;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #161b22;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1c222b;
+  --sidebar-ring: #0e5e73;
+}
+
+/* Tema escuro completo é pós-MVP; tokens já preparados. */
+.dark {
+  --background: #0c1015;
+  --foreground: #e6e9ee;
+  --card: #12161c;
+  --card-foreground: #e6e9ee;
+  --popover: #12161c;
+  --popover-foreground: #e6e9ee;
+  --primary: #2a91ab;
+  --primary-foreground: #06171c;
+  --secondary: #1a1f27;
+  --secondary-foreground: #e6e9ee;
+  --muted: #1a1f27;
+  --muted-foreground: #98a2b3;
+  --accent: #1a1f27;
+  --accent-foreground: #e6e9ee;
+  --destructive: #e05648;
+  --destructive-foreground: #ffffff;
+  --border: #232a34;
+  --input: #232a34;
+  --ring: #2a91ab;
+  --deve: #e05648;
+  --deve-soft: #2a1815;
+  --ok: #3fa06a;
+  --ok-soft: #14241b;
+  --aviso: #d69a3a;
+  --aviso-soft: #251c10;
+  --info: #4d8ff0;
+  --info-soft: #101d2e;
+  --sidebar: #0a0d12;
+  --sidebar-foreground: #c4c9d2;
+  --sidebar-primary: #2a91ab;
+  --sidebar-primary-foreground: #06171c;
+  --sidebar-accent: #161b22;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1c222b;
+  --sidebar-ring: #2a91ab;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-deve: var(--deve);
+  --color-deve-soft: var(--deve-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-aviso: var(--aviso);
+  --color-aviso-soft: var(--aviso-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* números tabulares para dados financeiros */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+}
