@@ -74,8 +74,8 @@ export function Donut({
   const c = 2 * Math.PI * rRing;
   const innerBox = size - thickness * 2 - 10;
 
-  const LABEL_W = 116;
-  const vbW = showCallouts ? size + LABEL_W * 2 : size;
+  const SIDE = 128; // margem lateral p/ os rótulos dos callouts
+  const vbW = showCallouts ? size + SIDE * 2 : size;
   const cx = vbW / 2;
   const cy = size / 2;
 
@@ -119,12 +119,11 @@ export function Donut({
           ? slices.map((s) => {
               if (s.frac <= 0) return null;
               const mid = s.startFrac + s.frac / 2;
-              const p1 = point(size / 2 - 1, mid);
-              const p2 = point(size / 2 + 10, mid);
+              const p1 = point(size / 2 - 1, mid); // borda do anel
+              const p2 = point(size / 2 + 8, mid); // cotovelo, junto ao anel
               const right = Math.sin(mid * 2 * Math.PI) >= 0;
-              const hx = right
-                ? cx + size / 2 + LABEL_W - 14
-                : cx - size / 2 - LABEL_W + 14;
+              // fim da linha logo após o anel (curto); rótulos junto ao donut
+              const hx = right ? cx + size / 2 + 14 : cx - size / 2 - 14;
               const tx = right ? hx + 4 : hx - 4;
               return (
                 <g key={`cl-${s.d.label}`}>
@@ -134,13 +133,13 @@ export function Donut({
                     stroke={s.color}
                     strokeWidth={1.5}
                   />
-                  <circle cx={p1.x} cy={p1.y} r={2} fill={s.color} />
+                  <circle cx={p1.x} cy={p1.y} r={2.5} fill={s.color} />
                   <text
                     x={tx}
-                    y={p2.y - 3}
+                    y={p2.y - 4}
                     textAnchor={right ? "start" : "end"}
                     className="fill-muted-foreground"
-                    style={{ fontSize: 10 }}
+                    style={{ fontSize: 11 }}
                   >
                     {s.d.label}
                   </text>
@@ -149,7 +148,7 @@ export function Donut({
                     y={p2.y + 10}
                     textAnchor={right ? "start" : "end"}
                     className="fill-foreground"
-                    style={{ fontSize: 11, fontWeight: 600 }}
+                    style={{ fontSize: 13, fontWeight: 700 }}
                   >
                     {formatValue(s.d.value)}
                   </text>
