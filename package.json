@@ -21,6 +21,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx db/seed.ts",
     "db:seed:rel": "tsx db/seed-relacionamentos.ts",
     "db:verify": "tsx db/verify.ts",
     "hash-senha": "tsx scripts/hash-senha.ts"
@@ -43,6 +44,7 @@
     "server-only": "^0.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
+    "xlsx": "^0.18.5",
     "zod": "^4.4.3"
   },
   "pnpm": {
