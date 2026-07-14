@@ -1,5 +1,7 @@
-import { Placeholder } from "../../_components/placeholder";
+import { listCentros } from "@/features/cadastros/queries";
+import { CentrosCrud } from "./_components/centros-crud";
 
-export default function CentrosDeCustoPage() {
-  return <Placeholder titulo="Centros de Custo" ticket="ticket 05" />;
+export default async function CentrosDeCustoPage() {
+  const data = await listCentros();
+  return <CentrosCrud data={data} />;
 }

@@ -1,5 +1,7 @@
-import { Placeholder } from "../../_components/placeholder";
+import { listContas } from "@/features/cadastros/queries";
+import { ContasCrud } from "./_components/contas-crud";
 
-export default function ContasPage() {
-  return <Placeholder titulo="Contas de Movimentação" ticket="ticket 05" />;
+export default async function ContasPage() {
+  const data = await listContas();
+  return <ContasCrud data={data} />;
 }

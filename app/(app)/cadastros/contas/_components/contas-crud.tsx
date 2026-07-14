@@ -1,0 +1,56 @@
+"use client";
+
+import { Money } from "@/components/ui/money";
+import {
+  criarConta,
+  editarConta,
+  excluirConta,
+} from "@/features/cadastros/actions";
+import type { ContaRow } from "@/features/cadastros/queries";
+import { parseBRLToCentavos } from "@/lib/money";
+import { CadCrud, type CrudConfig } from "../../_components/cad-crud";
+
+const config: CrudConfig<ContaRow> = {
+  novoLabel: "Nova conta",
+  editarLabel: "Editar conta de movimentação",
+  excluirLabel: "Excluir conta de movimentação?",
+  fields: [
+    { key: "nome", label: "Nome", type: "text" },
+    {
+      key: "tipo",
+      label: "Tipo",
+      type: "select",
+      options: ["Conta corrente", "Poupança", "Espécie"],
+    },
+    { key: "saldoAbertura", label: "Saldo de abertura", type: "money" },
+  ],
+  columns: [
+    { key: "nome", label: "Nome" },
+    { key: "tipo", label: "Tipo" },
+    {
+      key: "saldoAbertura",
+      label: "Saldo de abertura",
+      align: "right",
+      sortValue: (r) => r.saldoAbertura,
+      render: (r) => <Money centavos={r.saldoAbertura} />,
+    },
+  ],
+  searchText: (r) => `${r.nome} ${r.tipo}`,
+  toValues: (r) => ({
+    nome: r.nome,
+    tipo: r.tipo,
+    saldoAbertura: String(r.saldoAbertura),
+  }),
+  toInput: (v) => ({
+    nome: v.nome,
+    tipo: v.tipo,
+    saldoAbertura: parseBRLToCentavos(v.saldoAbertura) ?? 0,
+  }),
+  create: (input) => criarConta(input),
+  update: (id, input) => editarConta(id, input),
+  remove: (id) => excluirConta(id),
+};
+
+export function ContasCrud({ data }: { data: ContaRow[] }) {
+  return <CadCrud config={config} data={data} />;
+}

@@ -1,5 +1,7 @@
-import { Placeholder } from "../../_components/placeholder";
+import { listPlano } from "@/features/cadastros/queries";
+import { PlanoCrud } from "./_components/plano-crud";
 
-export default function PlanoDeContasPage() {
-  return <Placeholder titulo="Plano de Contas" ticket="ticket 05" />;
+export default async function PlanoDeContasPage() {
+  const data = await listPlano();
+  return <PlanoCrud data={data} />;
 }
