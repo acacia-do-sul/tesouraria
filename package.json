@@ -22,7 +22,8 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:seed:rel": "tsx db/seed-relacionamentos.ts",
-    "db:verify": "tsx db/verify.ts"
+    "db:verify": "tsx db/verify.ts",
+    "hash-senha": "tsx scripts/hash-senha.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
@@ -30,6 +31,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
+    "iron-session": "^8.0.4",
     "lucide-react": "^1.24.0",
     "next": "16.2.10",
     "next-themes": "^0.4.6",
