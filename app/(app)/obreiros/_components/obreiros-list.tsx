@@ -110,7 +110,7 @@ export function ObreirosList({
 
   return (
     <div className="space-y-3 p-6">
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
+      <div className="sticky top-0 z-40 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">
             Relacionamento
@@ -174,6 +174,7 @@ export function ObreirosList({
       <DataTable
         columns={columns}
         data={filtrados}
+        stickyTop={84}
         getRowKey={(o) => o.id}
         searchText={(o) => `${o.nome} ${o.placet} ${o.relLabel}`}
         searchPlaceholder="Buscar por nome ou PLACET…"

@@ -220,7 +220,7 @@ export function MovimentacoesList({
 
   return (
     <div className="space-y-3 p-6">
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
+      <div className="sticky top-0 z-40 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">
             Plano de contas
@@ -297,6 +297,7 @@ export function MovimentacoesList({
       <DataTable
         columns={columns}
         data={filtradas}
+        stickyTop={84}
         getRowKey={(m) => m.id}
         searchText={(m) =>
           `${m.descricao ?? ""} ${m.contaNome} ${m.planoNome ?? ""}`

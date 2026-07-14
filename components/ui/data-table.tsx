@@ -43,6 +43,9 @@ type DataTableProps<T> = {
   pageSize?: number;
   /** Linha fixa renderizada no topo do corpo (ex.: novo lançamento inline). */
   leadingRow?: React.ReactNode;
+  /** Offset (px) para o sticky da barra/cabeçalho — use quando há uma barra de
+   * filtros própria acima da tabela (ela informa a própria altura). */
+  stickyTop?: number;
 };
 
 type SortState = { key: string; dir: "asc" | "desc" } | null;
@@ -65,7 +68,9 @@ export function DataTable<T>({
   filters,
   pageSize,
   leadingRow,
+  stickyTop = 0,
 }: DataTableProps<T>) {
+  const headTop = stickyTop + 52; // barra (busca/chips) ≈ 52px
   const [sort, setSort] = useState<SortState>(null);
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<string | null>(
@@ -146,7 +151,10 @@ export function DataTable<T>({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className="sticky z-30 flex flex-wrap items-center gap-2 bg-background py-1"
+        style={{ top: stickyTop }}
+      >
         {searchText ? (
           <div className="relative max-w-xs flex-1">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -182,18 +190,19 @@ export function DataTable<T>({
         {toolbar}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <div className="rounded-xl border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+            <tr className="text-left text-xs text-muted-foreground">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   className={cn(
-                    "px-4 py-2.5 font-medium",
+                    "sticky z-20 border-b bg-muted px-4 py-2.5 font-medium",
                     col.align === "right" && "text-right",
                     col.className,
                   )}
+                  style={{ top: headTop }}
                 >
                   {col.sortable !== false ? (
                     <button
@@ -214,7 +223,12 @@ export function DataTable<T>({
                   )}
                 </th>
               ))}
-              {rowActions ? <th className="w-10 px-2" /> : null}
+              {rowActions ? (
+                <th
+                  className="sticky z-20 w-10 border-b bg-muted px-2"
+                  style={{ top: headTop }}
+                />
+              ) : null}
             </tr>
           </thead>
           <tbody>

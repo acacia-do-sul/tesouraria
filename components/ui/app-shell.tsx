@@ -90,7 +90,7 @@ export function AppShell({
   const [cadastrosAberto, setCadastrosAberto] = useState(cadastrosAtivo);
 
   return (
-    <div className="flex h-screen flex-1 overflow-hidden">
+    <div className="fixed inset-0 flex overflow-hidden">
       <aside className="flex w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
         <div className="px-5 py-4">
           <div className="font-mono text-[11px] uppercase tracking-widest text-sidebar-foreground/60">
