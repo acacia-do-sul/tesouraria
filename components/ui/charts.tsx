@@ -41,7 +41,11 @@ function Tooltip({ x, y, children }: { x: number; y: number; children: ReactNode
 
 export type Slice = { label: string; value: number; color?: string };
 
-/** Donut com total contido no centro, tooltip por fatia e clique opcional. */
+/**
+ * Donut com total no centro. Com `showCallouts`, cada fatia tem uma **linha-guia**
+ * apontando para seu rótulo (nome + valor), no lugar de uma legenda à parte.
+ * Tooltip por fatia e clique opcional.
+ */
 export function Donut({
   data,
   size = 148,
@@ -50,6 +54,7 @@ export function Donut({
   centerTop,
   centerBottom,
   onSliceClick,
+  showCallouts = false,
   className,
 }: {
   data: Slice[];
@@ -59,37 +64,111 @@ export function Donut({
   centerTop?: ReactNode;
   centerBottom?: ReactNode;
   onSliceClick?: (index: number) => void;
+  showCallouts?: boolean;
   className?: string;
 }) {
   const { ref, tip, move, hide } = useTooltip();
   const total = data.reduce((a, d) => a + d.value, 0);
   const denom = total || 1;
-  const r = (size - thickness) / 2;
-  const c = 2 * Math.PI * r;
+  const rRing = (size - thickness) / 2;
+  const c = 2 * Math.PI * rRing;
   const innerBox = size - thickness * 2 - 10;
-  let offset = 0;
+
+  const LABEL_W = 116;
+  const vbW = showCallouts ? size + LABEL_W * 2 : size;
+  const cx = vbW / 2;
+  const cy = size / 2;
+
+  let cum = 0;
+  const slices = data.map((d, i) => {
+    const frac = d.value / denom;
+    const s = {
+      d,
+      i,
+      startFrac: cum,
+      frac,
+      color: d.color ?? CHART_COLORS[i % CHART_COLORS.length],
+    };
+    cum += frac;
+    return s;
+  });
+
+  // ponto na circunferência a uma fração (sentido horário a partir do topo)
+  const point = (rad: number, frac: number) => {
+    const phi = frac * 2 * Math.PI;
+    return { x: cx + rad * Math.sin(phi), y: cy - rad * Math.cos(phi) };
+  };
 
   return (
     <div
       ref={ref}
-      className={cn("relative inline-block", className)}
-      style={{ width: size, height: size }}
+      className={cn(
+        "relative",
+        showCallouts ? "w-full" : "inline-block",
+        className,
+      )}
+      style={showCallouts ? undefined : { width: size, height: size }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img">
-        <g transform={`translate(${size / 2},${size / 2}) rotate(-90)`}>
-          {data.map((d, i) => {
-            const frac = d.value / denom;
-            const dash = frac * c;
-            const color = d.color ?? CHART_COLORS[i % CHART_COLORS.length];
-            const seg = (
+      <svg
+        width={showCallouts ? "100%" : size}
+        height={showCallouts ? undefined : size}
+        viewBox={`0 0 ${vbW} ${size}`}
+        role="img"
+      >
+        {showCallouts
+          ? slices.map((s) => {
+              if (s.frac <= 0) return null;
+              const mid = s.startFrac + s.frac / 2;
+              const p1 = point(size / 2 - 1, mid);
+              const p2 = point(size / 2 + 10, mid);
+              const right = Math.sin(mid * 2 * Math.PI) >= 0;
+              const hx = right
+                ? cx + size / 2 + LABEL_W - 14
+                : cx - size / 2 - LABEL_W + 14;
+              const tx = right ? hx + 4 : hx - 4;
+              return (
+                <g key={`cl-${s.d.label}`}>
+                  <polyline
+                    points={`${p1.x},${p1.y} ${p2.x},${p2.y} ${hx},${p2.y}`}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth={1.5}
+                  />
+                  <circle cx={p1.x} cy={p1.y} r={2} fill={s.color} />
+                  <text
+                    x={tx}
+                    y={p2.y - 3}
+                    textAnchor={right ? "start" : "end"}
+                    className="fill-muted-foreground"
+                    style={{ fontSize: 10 }}
+                  >
+                    {s.d.label}
+                  </text>
+                  <text
+                    x={tx}
+                    y={p2.y + 10}
+                    textAnchor={right ? "start" : "end"}
+                    className="fill-foreground"
+                    style={{ fontSize: 11, fontWeight: 600 }}
+                  >
+                    {formatValue(s.d.value)}
+                  </text>
+                </g>
+              );
+            })
+          : null}
+        <g transform={`translate(${cx},${cy}) rotate(-90)`}>
+          {slices.map((s) => {
+            const dash = s.frac * c;
+            return (
               <circle
-                key={d.label}
-                r={r}
+                key={s.d.label}
+                r={rRing}
                 fill="none"
-                stroke={color}
+                stroke={s.color}
                 strokeWidth={thickness}
                 strokeDasharray={`${dash} ${c - dash}`}
-                strokeDashoffset={-offset}
+                strokeDashoffset={-s.startFrac * c}
                 className={cn(
                   "transition-[stroke-width] hover:[stroke-width:var(--hw)]",
                   onSliceClick && "cursor-pointer",
@@ -97,16 +176,14 @@ export function Donut({
                 style={{ "--hw": `${thickness + 4}px` } as React.CSSProperties}
                 onMouseMove={move(
                   <span>
-                    <b>{d.label}</b> · {formatValue(d.value)} ·{" "}
-                    {Math.round(frac * 100)}%
+                    <b>{s.d.label}</b> · {formatValue(s.d.value)} ·{" "}
+                    {Math.round(s.frac * 100)}%
                   </span>,
                 )}
                 onMouseLeave={hide}
-                onClick={() => onSliceClick?.(i)}
+                onClick={() => onSliceClick?.(s.i)}
               />
             );
-            offset += dash;
-            return seg;
           })}
         </g>
       </svg>
@@ -248,11 +325,17 @@ export function Bars({
           const x = plotLeft + i * slot + (slot - bw) / 2;
           const y = d.value >= 0 ? zeroY - h : zeroY;
           const cx = plotLeft + i * slot + slot / 2;
-          // Rótulo de valor: acima (positivo) / abaixo (negativo) da barra,
-          // mas só quando cabe na área do plot — senão fica só no tooltip.
-          const labelY = d.value >= 0 ? y - 4 : y + h + 11;
-          const labelFits =
-            d.value >= 0 ? labelY >= plotTop + 2 : labelY <= plotBottom - 1;
+          // Rótulo de valor: fora da barra (acima p/ positivo, abaixo p/ negativo)
+          // quando cabe; senão DENTRO da ponta da barra (texto claro). Sempre visível.
+          const outsideY = d.value >= 0 ? y - 4 : y + h + 11;
+          const fitsOutside =
+            d.value >= 0 ? outsideY >= plotTop + 2 : outsideY <= plotBottom - 1;
+          const labelY = fitsOutside
+            ? outsideY
+            : d.value >= 0
+              ? y + 12
+              : y + h - 5;
+          const labelInside = !fitsOutside;
           return (
             <g
               key={d.label}
@@ -281,17 +364,15 @@ export function Bars({
                 fill={d.value >= 0 ? "var(--chart-1)" : "var(--deve)"}
                 opacity={hover === null || hover === i ? 1 : 0.45}
               />
-              {labelFits ? (
-                <text
-                  x={cx}
-                  y={labelY}
-                  textAnchor="middle"
-                  className="fill-muted-foreground"
-                  style={{ fontSize: 9 }}
-                >
-                  {rotulo(d.value)}
-                </text>
-              ) : null}
+              <text
+                x={cx}
+                y={labelY}
+                textAnchor="middle"
+                className={labelInside ? "fill-white" : "fill-muted-foreground"}
+                style={{ fontSize: 9, fontWeight: labelInside ? 600 : 400 }}
+              >
+                {rotulo(d.value)}
+              </text>
               <text
                 x={cx}
                 y={height - 6}

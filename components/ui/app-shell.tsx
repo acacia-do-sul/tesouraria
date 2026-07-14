@@ -90,7 +90,7 @@ export function AppShell({
   const [cadastrosAberto, setCadastrosAberto] = useState(cadastrosAtivo);
 
   return (
-    <div className="flex min-h-full flex-1">
+    <div className="flex h-screen flex-1 overflow-hidden">
       <aside className="flex w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
         <div className="px-5 py-4">
           <div className="font-mono text-[11px] uppercase tracking-widest text-sidebar-foreground/60">
@@ -99,7 +99,7 @@ export function AppShell({
           <div className="text-sm font-semibold text-white">Tesouraria</div>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-2">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
           {OPERACIONAL.map((item) => (
             <NavLink
               key={item.href}
@@ -150,7 +150,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center border-b px-6">
+        <header className="flex h-14 shrink-0 items-center border-b px-6">
           <h1 className="text-sm font-semibold tracking-tight">
             {tituloDe(pathname)}
           </h1>

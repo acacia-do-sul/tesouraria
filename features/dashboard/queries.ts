@@ -108,7 +108,7 @@ export async function getDashboard(competencia: string) {
     deltaMes,
     obreirosPorRelacionamento: [...porRel.entries()]
       .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => a.label.localeCompare(b.label, "pt-BR")),
+      .sort((a, b) => b.value - a.value),
     execCaixa: meses,
     mesNetSeries: meses.map((m) => m.net),
     jaGerada: geradaRows.length > 0,

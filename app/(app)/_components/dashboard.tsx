@@ -193,28 +193,14 @@ export function Dashboard({ data }: { data: DashboardData }) {
           title="Saldo do período"
           caption="entradas × saídas do mês · clique para ver"
         >
-          <div className="flex items-center gap-4">
-            <Donut
-              data={periodoSlices}
-              size={120}
-              formatValue={formatBRL}
-              centerTop={<Money centavos={data.mesNet} colorBySign />}
-              centerBottom="resultado"
-              onSliceClick={abrirPeriodo}
-            />
-            <div className="flex-1 space-y-2.5">
-              {periodoSlices.map((s, i) => (
-                <CompareBar
-                  key={s.label}
-                  label={s.label}
-                  value={s.value}
-                  max={Math.max(data.entradas, data.saidas, 1)}
-                  color={s.color}
-                  onClick={() => abrirPeriodo(i)}
-                />
-              ))}
-            </div>
-          </div>
+          <Donut
+            data={periodoSlices}
+            showCallouts
+            formatValue={formatBRL}
+            centerTop={<Money centavos={data.mesNet} colorBySign />}
+            centerBottom="resultado"
+            onSliceClick={abrirPeriodo}
+          />
         </ChartCard>
 
         <ChartCard
@@ -403,41 +389,6 @@ function DetailModalView({
         )}
       </div>
     </Modal>
-  );
-}
-
-/** Barra horizontal comparativa (entrada/saída) proporcional ao maior valor. */
-function CompareBar({
-  label,
-  value,
-  max,
-  color,
-  onClick,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  color: string;
-  onClick?: () => void;
-}) {
-  const pct = Math.max(0, Math.min(100, (value / (max || 1)) * 100));
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="block w-full rounded px-1 py-0.5 text-left hover:bg-muted"
-    >
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="tabular font-medium">{formatBRL(value)}</span>
-      </div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full transition-[width]"
-          style={{ width: `${pct}%`, background: color }}
-        />
-      </div>
-    </button>
   );
 }
 
