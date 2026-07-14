@@ -1,10 +1,19 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
+import { Label } from "@/components/ui/label";
 import { Money } from "@/components/ui/money";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusChip } from "@/components/ui/status-chip";
 import type {
   ObreiroListItem,
@@ -70,11 +79,101 @@ export function ObreirosList({
 }) {
   const [novoOpen, setNovoOpen] = useState(false);
 
+  // Filtros por Relacionamento, Estado (sinal do saldo) e Status — todos
+  // compondo em AND entre si e com a busca/ordenação do DataTable.
+  // "all" = sem filtro.
+  const [rel, setRel] = useState("all");
+  const [estadoFiltro, setEstadoFiltro] = useState("all");
+  const [status, setStatus] = useState("all");
+
+  const filtroAtivo =
+    rel !== "all" || estadoFiltro !== "all" || status !== "all";
+
+  function limparFiltros() {
+    setRel("all");
+    setEstadoFiltro("all");
+    setStatus("all");
+  }
+
+  const filtrados = useMemo(
+    () =>
+      data.filter((o) => {
+        if (rel !== "all" && o.relLabel !== rel) return false;
+        if (status !== "all" && o.status !== status) return false;
+        if (estadoFiltro === "deve" && o.saldo >= 0) return false;
+        if (estadoFiltro === "credito" && o.saldo <= 0) return false;
+        if (estadoFiltro === "em-dia" && o.saldo !== 0) return false;
+        return true;
+      }),
+    [data, rel, estadoFiltro, status],
+  );
+
   return (
-    <div className="p-6">
+    <div className="space-y-3 p-6">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">
+            Relacionamento
+          </Label>
+          <Select value={rel} onValueChange={setRel}>
+            <SelectTrigger className="h-9 w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              {relacionamentos.map((r) => (
+                <SelectItem key={r.id} value={r.label}>
+                  {r.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Estado</Label>
+          <Select value={estadoFiltro} onValueChange={setEstadoFiltro}>
+            <SelectTrigger className="h-9 w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="deve">Deve</SelectItem>
+              <SelectItem value="credito">Crédito</SelectItem>
+              <SelectItem value="em-dia">Em dia</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Status</Label>
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger className="h-9 w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="Ativo">Ativo</SelectItem>
+              <SelectItem value="Inativo">Inativo</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        {filtroAtivo ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={limparFiltros}
+            className="gap-1"
+          >
+            <X className="size-4" /> Limpar
+          </Button>
+        ) : null}
+        <span className="ml-auto self-center text-xs text-muted-foreground">
+          {filtrados.length} de {data.length}
+        </span>
+      </div>
+
       <DataTable
         columns={columns}
-        data={data}
+        data={filtrados}
         getRowKey={(o) => o.id}
         searchText={(o) => `${o.nome} ${o.placet} ${o.relLabel}`}
         searchPlaceholder="Buscar por nome ou PLACET…"
