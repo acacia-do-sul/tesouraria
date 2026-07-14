@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Bars, Donut } from "@/components/ui/charts";
+import { type Column, DataTable } from "@/components/ui/data-table";
 import { Modal } from "@/components/ui/modal";
 import { Money } from "@/components/ui/money";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -41,7 +42,6 @@ export function Dashboard({ data }: { data: DashboardData }) {
   const devedores = [...data.obreiros]
     .filter((o) => o.saldo < 0)
     .sort((a, b) => a.saldo - b.saldo);
-  const quemDeve = devedores.slice(0, 8);
 
   const relSlices = data.obreirosPorRelacionamento.map((r, i) => ({
     label: r.label,
@@ -196,19 +196,24 @@ export function Dashboard({ data }: { data: DashboardData }) {
           <div className="flex items-center gap-4">
             <Donut
               data={periodoSlices}
+              size={120}
               formatValue={formatBRL}
               centerTop={<Money centavos={data.mesNet} colorBySign />}
               centerBottom="resultado"
               onSliceClick={abrirPeriodo}
             />
-            <Legend
-              items={periodoSlices.map((s, i) => ({
-                label: s.label,
-                color: s.color,
-                value: formatBRL(s.value),
-                onClick: () => abrirPeriodo(i),
-              }))}
-            />
+            <div className="flex-1 space-y-2.5">
+              {periodoSlices.map((s, i) => (
+                <CompareBar
+                  key={s.label}
+                  label={s.label}
+                  value={s.value}
+                  max={Math.max(data.entradas, data.saidas, 1)}
+                  color={s.color}
+                  onClick={() => abrirPeriodo(i)}
+                />
+              ))}
+            </div>
           </div>
         </ChartCard>
 
@@ -225,51 +230,35 @@ export function Dashboard({ data }: { data: DashboardData }) {
         </ChartCard>
       </div>
 
-      {/* Quem está devendo */}
-      <div className="rounded-xl border">
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <h3 className="text-sm font-semibold">Quem está devendo</h3>
-          {devedores.length > 0 ? (
-            <button
-              type="button"
-              onClick={() =>
-                setModal({
-                  kind: "obreiros",
-                  title: `Quem está devendo (${devedores.length})`,
-                  rows: devedores,
-                })
-              }
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              Ver todos ({devedores.length})
-            </button>
-          ) : null}
+      {/* Quem está devendo — busca por nome/PLACET + ordenação */}
+      <div className="rounded-xl border p-4">
+        <div className="mb-3">
+          <h3 className="text-sm font-semibold">
+            Quem está devendo
+            {devedores.length > 0 ? (
+              <span className="ml-2 font-normal text-muted-foreground">
+                ({devedores.length})
+              </span>
+            ) : null}
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            saldo negativo · busque por nome ou PLACET
+          </span>
         </div>
-        {quemDeve.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+        {devedores.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
             Ninguém devendo. 🎉
           </p>
         ) : (
-          <div className="divide-y">
-            {quemDeve.map((o) => (
-              <Link
-                key={o.id}
-                href={`/obreiros/${o.id}`}
-                className="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-muted/40"
-              >
-                <span>
-                  {o.nome}
-                  <span className="ml-2 font-mono text-xs text-muted-foreground">
-                    PLACET {o.placet}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <Money centavos={o.saldo} colorBySign />
-                  <StatusChip variant="deve">deve</StatusChip>
-                </span>
-              </Link>
-            ))}
-          </div>
+          <DataTable
+            data={devedores}
+            columns={devedorColumns}
+            getRowKey={(o) => o.id}
+            searchText={(o) => `${o.nome} ${o.placet}`}
+            searchPlaceholder="Buscar por nome ou PLACET…"
+            pageSize={10}
+            emptyLabel="Nenhum obreiro encontrado."
+          />
         )}
       </div>
 
@@ -277,6 +266,102 @@ export function Dashboard({ data }: { data: DashboardData }) {
     </div>
   );
 }
+
+/** Célula "Obreiro": nome com link para a ficha + PLACET. */
+function ObreiroCell({
+  id,
+  nome,
+  placet,
+}: {
+  id: number;
+  nome: string;
+  placet: string;
+}) {
+  return (
+    <span>
+      <Link href={`/obreiros/${id}`} className="font-medium hover:underline">
+        {nome}
+      </Link>
+      <span className="ml-2 font-mono text-xs text-muted-foreground">
+        {placet}
+      </span>
+    </span>
+  );
+}
+
+const movColumns: Column<MovLite>[] = [
+  {
+    key: "data",
+    label: "Data",
+    render: (m) => (
+      <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
+        {isoDateToBR(m.data)}
+      </span>
+    ),
+    sortValue: (m) => m.data,
+  },
+  {
+    key: "descricao",
+    label: "Descrição",
+    render: (m) => m.descricao ?? "—",
+    sortValue: (m) => m.descricao ?? "",
+  },
+  {
+    key: "contaNome",
+    label: "Conta",
+    render: (m) => <span className="text-muted-foreground">{m.contaNome}</span>,
+    sortValue: (m) => m.contaNome,
+  },
+  {
+    key: "valor",
+    label: "Valor",
+    align: "right",
+    render: (m) => <Money centavos={m.valor} colorBySign />,
+    sortValue: (m) => m.valor,
+  },
+];
+
+const obreiroColumns: Column<ObreiroItem>[] = [
+  {
+    key: "nome",
+    label: "Obreiro",
+    render: (o) => (
+      <ObreiroCell id={o.id} nome={o.nome} placet={String(o.placet)} />
+    ),
+    sortValue: (o) => o.nome,
+  },
+  {
+    key: "relLabel",
+    label: "Relacionamento",
+    render: (o) => <span className="text-muted-foreground">{o.relLabel}</span>,
+    sortValue: (o) => o.relLabel,
+  },
+  {
+    key: "saldo",
+    label: "Saldo",
+    align: "right",
+    render: (o) => <Money centavos={o.saldo} colorBySign />,
+    sortValue: (o) => o.saldo,
+  },
+];
+
+/** Colunas da tabela "Quem está devendo": Obreiro (link) · Relacionamento · Saldo + chip "deve". */
+const devedorColumns: Column<ObreiroItem>[] = [
+  obreiroColumns[0],
+  obreiroColumns[1],
+  {
+    key: "saldo",
+    label: "Saldo",
+    align: "right",
+    render: (o) => (
+      <span className="inline-flex items-center gap-2">
+        <Money centavos={o.saldo} colorBySign />
+        <StatusChip variant="deve">deve</StatusChip>
+      </span>
+    ),
+    sortValue: (o) => o.saldo,
+  },
+];
 
 function DetailModalView({
   modal,
@@ -294,91 +379,65 @@ function DetailModalView({
       title={modal.title}
       className="max-w-2xl"
     >
-      <div className="max-h-[60vh] overflow-auto rounded-lg border">
+      <div className="max-h-[60vh] overflow-y-auto">
         {modal.kind === "movs" ? (
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-muted/60 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Data</th>
-                <th className="px-3 py-2 font-medium">Descrição</th>
-                <th className="px-3 py-2 font-medium">Conta</th>
-                <th className="px-3 py-2 text-right font-medium">Valor</th>
-              </tr>
-            </thead>
-            <tbody>
-              {modal.rows.length === 0 ? (
-                <EmptyRow cols={4} />
-              ) : (
-                modal.rows.map((m) => (
-                  <tr key={m.id} className="border-t">
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-muted-foreground">
-                      {isoDateToBR(m.data)}
-                    </td>
-                    <td className="px-3 py-2">{m.descricao ?? "—"}</td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {m.contaNome}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <Money centavos={m.valor} colorBySign />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <DataTable
+            data={modal.rows}
+            columns={movColumns}
+            getRowKey={(m) => m.id}
+            searchText={(m) =>
+              `${isoDateToBR(m.data)} ${m.descricao ?? ""} ${m.contaNome}`
+            }
+            searchPlaceholder="Buscar por data, descrição ou conta…"
+            emptyLabel="Nada aqui."
+          />
         ) : (
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-muted/60 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Obreiro</th>
-                <th className="px-3 py-2 font-medium">Relacionamento</th>
-                <th className="px-3 py-2 text-right font-medium">Saldo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {modal.rows.length === 0 ? (
-                <EmptyRow cols={3} />
-              ) : (
-                modal.rows.map((o) => (
-                  <tr key={o.id} className="border-t hover:bg-muted/30">
-                    <td className="px-3 py-2">
-                      <Link
-                        href={`/obreiros/${o.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {o.nome}
-                      </Link>
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">
-                        {o.placet}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {o.relLabel}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <Money centavos={o.saldo} colorBySign />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <DataTable
+            data={modal.rows}
+            columns={obreiroColumns}
+            getRowKey={(o) => o.id}
+            searchText={(o) => `${o.nome} ${o.placet} ${o.relLabel}`}
+            searchPlaceholder="Buscar por nome, PLACET ou relacionamento…"
+            emptyLabel="Nada aqui."
+          />
         )}
       </div>
     </Modal>
   );
 }
 
-function EmptyRow({ cols }: { cols: number }) {
+/** Barra horizontal comparativa (entrada/saída) proporcional ao maior valor. */
+function CompareBar({
+  label,
+  value,
+  max,
+  color,
+  onClick,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  color: string;
+  onClick?: () => void;
+}) {
+  const pct = Math.max(0, Math.min(100, (value / (max || 1)) * 100));
   return (
-    <tr>
-      <td
-        colSpan={cols}
-        className="px-3 py-8 text-center text-muted-foreground"
-      >
-        Nada aqui.
-      </td>
-    </tr>
+    <button
+      type="button"
+      onClick={onClick}
+      className="block w-full rounded px-1 py-0.5 text-left hover:bg-muted"
+    >
+      <div className="flex items-baseline justify-between text-xs">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="tabular font-medium">{formatBRL(value)}</span>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full rounded-full transition-[width]"
+          style={{ width: `${pct}%`, background: color }}
+        />
+      </div>
+    </button>
   );
 }
 
