@@ -1,5 +1,47 @@
-import { Placeholder } from "../_components/placeholder";
+import {
+  contarObreiros,
+  getGeracao,
+  getMudancasQueEntram,
+  getPreviaGeracao,
+  listGeracoes,
+  listGradePrecos,
+} from "@/features/geracao/queries";
+import { isCompetencia } from "@/lib/dates";
+import { GeracaoView } from "./_components/geracao-view";
 
-export default function GeracaoPage() {
-  return <Placeholder titulo="Geração de competência" ticket="ticket 09" />;
+/** Competência do mês corrente (`AAAA-MM`), usada como default do seletor. */
+function competenciaAtual(): string {
+  const agora = new Date();
+  return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export default async function GeracaoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ comp?: string }>;
+}) {
+  const { comp } = await searchParams;
+  const competencia = comp && isCompetencia(comp) ? comp : competenciaAtual();
+
+  const [gerada, grade, mudancas, previa, historico, totalObreiros] =
+    await Promise.all([
+      getGeracao(competencia),
+      listGradePrecos(),
+      getMudancasQueEntram(competencia),
+      getPreviaGeracao(competencia),
+      listGeracoes(),
+      contarObreiros(),
+    ]);
+
+  return (
+    <GeracaoView
+      competencia={competencia}
+      gerada={gerada}
+      grade={grade}
+      mudancas={mudancas}
+      previa={previa}
+      historico={historico}
+      totalObreiros={totalObreiros}
+    />
+  );
 }
