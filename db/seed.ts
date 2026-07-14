@@ -354,7 +354,9 @@ async function main() {
         .join(" — ")
         .slice(0, 240) || null;
 
-    const magnitude = reaisParaCentavos(reqNum(r.Valor, "mov.valor"));
+    // A planilha já traz Saídas como negativas; normalizamos pelo `tipo` para
+    // não depender do sinal da origem (Entrada = +, Saída = −).
+    const magnitude = Math.abs(reaisParaCentavos(reqNum(r.Valor, "mov.valor")));
     const valor = tipo === "Saída" ? -magnitude : magnitude;
     const data = brParaIso(reqStr(r.Data, "mov.data"));
 
