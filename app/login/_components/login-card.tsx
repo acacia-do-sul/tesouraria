@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,15 @@ export function LoginCard() {
 
   return (
     <div className="w-full max-w-sm rounded-xl border bg-card p-8 shadow-lg">
-      <div className="mb-6">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <Image
+          src="/logo.png"
+          alt="Loja Acácia do Sul"
+          width={80}
+          height={80}
+          className="mb-3 size-20 object-contain"
+          priority
+        />
         <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
           Acácia do Sul
         </div>

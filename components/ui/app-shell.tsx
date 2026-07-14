@@ -12,6 +12,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -92,11 +93,21 @@ export function AppShell({
   return (
     <div className="fixed inset-0 flex overflow-hidden">
       <aside className="flex w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
-        <div className="px-5 py-4">
-          <div className="font-mono text-[11px] uppercase tracking-widest text-sidebar-foreground/60">
-            Acácia do Sul
+        <div className="flex items-center gap-3 px-5 py-4">
+          <Image
+            src="/logo.png"
+            alt="Loja Acácia do Sul"
+            width={40}
+            height={40}
+            className="size-10 shrink-0 object-contain"
+            priority
+          />
+          <div className="min-w-0">
+            <div className="truncate font-mono text-[11px] uppercase tracking-widest text-sidebar-foreground/60">
+              Acácia do Sul
+            </div>
+            <div className="text-sm font-semibold text-white">Tesouraria</div>
           </div>
-          <div className="text-sm font-semibold text-white">Tesouraria</div>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
