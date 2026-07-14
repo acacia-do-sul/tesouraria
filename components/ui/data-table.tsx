@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,14 @@ export type Column<T> = {
   className?: string;
 };
 
+/** Chip de filtro (segmentado). O primeiro chip é o ativo por padrão. */
+export type FilterChip<T> = {
+  key: string;
+  label: string;
+  /** Mantém a linha quando retorna true. */
+  predicate: (row: T) => boolean;
+};
+
 type DataTableProps<T> = {
   columns: Column<T>[];
   data: T[];
@@ -29,13 +37,21 @@ type DataTableProps<T> = {
   /** Conteúdo à direita da barra de busca (ex.: botão Novo). */
   toolbar?: React.ReactNode;
   emptyLabel?: string;
+  /** Chips de filtro (ex.: Todas/Entradas/Saídas/Sem obreiro). */
+  filters?: FilterChip<T>[];
+  /** Habilita paginação por scroll infinito, revelando `pageSize` por lote. */
+  pageSize?: number;
+  /** Linha fixa renderizada no topo do corpo (ex.: novo lançamento inline). */
+  leadingRow?: React.ReactNode;
 };
 
 type SortState = { key: string; dir: "asc" | "desc" } | null;
 
 /**
  * Tabela global ordenável (por qualquer coluna) + busca por texto.
- * Base do ticket 05; chips e scroll infinito entram no ticket 08.
+ * Ticket 05: ordenação + busca. Ticket 08: chips de filtro, scroll infinito
+ * (`pageSize`) e linha fixa de topo (`leadingRow`) — todos opcionais e
+ * retrocompatíveis (cadastros/obreiros continuam usando sem essas props).
  */
 export function DataTable<T>({
   columns,
@@ -46,12 +62,26 @@ export function DataTable<T>({
   rowActions,
   toolbar,
   emptyLabel = "Nada por aqui ainda.",
+  filters,
+  pageSize,
+  leadingRow,
 }: DataTableProps<T>) {
   const [sort, setSort] = useState<SortState>(null);
   const [query, setQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState<string | null>(
+    filters?.[0]?.key ?? null,
+  );
+  const [visibleCount, setVisibleCount] = useState(
+    pageSize ?? Number.POSITIVE_INFINITY,
+  );
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const rows = useMemo(() => {
     let out = data;
+    if (filters && activeFilter) {
+      const chip = filters.find((f) => f.key === activeFilter);
+      if (chip) out = out.filter(chip.predicate);
+    }
     if (searchText && query.trim()) {
       const q = query.trim().toLowerCase();
       out = out.filter((r) => searchText(r).toLowerCase().includes(q));
@@ -73,7 +103,33 @@ export function DataTable<T>({
       }
     }
     return out;
-  }, [data, columns, sort, query, searchText]);
+  }, [data, columns, sort, query, searchText, filters, activeFilter]);
+
+  // Reinicia a paginação quando o conjunto filtrado/ordenado muda.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on view change
+  useEffect(() => {
+    if (pageSize) setVisibleCount(pageSize);
+  }, [pageSize, query, sort, activeFilter]);
+
+  const paginated = pageSize ? rows.slice(0, visibleCount) : rows;
+  const hasMore = pageSize ? rows.length > paginated.length : false;
+
+  // Scroll infinito: revela o próximo lote ao aproximar-se do sentinela.
+  useEffect(() => {
+    if (!hasMore || !pageSize) return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => c + pageSize);
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, pageSize]);
 
   function toggleSort(key: string) {
     setSort((prev) =>
@@ -85,9 +141,12 @@ export function DataTable<T>({
     );
   }
 
+  const colCount = columns.length + (rowActions ? 1 : 0);
+  const vazio = paginated.length === 0 && !leadingRow;
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {searchText ? (
           <div className="relative max-w-xs flex-1">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -101,6 +160,25 @@ export function DataTable<T>({
         ) : (
           <div className="flex-1" />
         )}
+        {filters && filters.length > 0 ? (
+          <div className="flex overflow-hidden rounded-md border">
+            {filters.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setActiveFilter(f.key)}
+                className={cn(
+                  "whitespace-nowrap px-3 py-2 text-sm",
+                  activeFilter === f.key
+                    ? "bg-primary text-primary-foreground"
+                    : "hover:bg-muted",
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {toolbar}
       </div>
 
@@ -140,17 +218,18 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {leadingRow}
+            {vazio ? (
               <tr>
                 <td
-                  colSpan={columns.length + (rowActions ? 1 : 0)}
+                  colSpan={colCount}
                   className="px-4 py-10 text-center text-muted-foreground"
                 >
                   {emptyLabel}
                 </td>
               </tr>
             ) : (
-              rows.map((row) => (
+              paginated.map((row) => (
                 <tr
                   key={getRowKey(row)}
                   className="border-b last:border-0 hover:bg-muted/30"
@@ -166,7 +245,9 @@ export function DataTable<T>({
                     >
                       {col.render
                         ? col.render(row)
-                        : String((row as Record<string, unknown>)[col.key] ?? "")}
+                        : String(
+                            (row as Record<string, unknown>)[col.key] ?? "",
+                          )}
                     </td>
                   ))}
                   {rowActions ? (
@@ -178,6 +259,15 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+
+      {hasMore ? (
+        <>
+          <div ref={sentinelRef} className="h-2" />
+          <p className="text-center text-xs text-muted-foreground">
+            carregando mais… <b>{paginated.length}</b> de {rows.length}
+          </p>
+        </>
+      ) : null}
     </div>
   );
 }
