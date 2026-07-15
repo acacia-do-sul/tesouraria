@@ -35,3 +35,9 @@ Thumbs.db
 
 # Worktrees de subagents (não versionar)
 .claude/worktrees/
+
+# Skills/agents instalados por ferramentas (Neon etc.) — tooling, não é código do app
+.neon
+skills-lock.json
+.agents/
+.claude/skills/
