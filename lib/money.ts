@@ -36,6 +36,18 @@ export function centavosToReais(centavos: number): number {
 }
 
 /**
+ * Centavos → string pt-BR editável pela máscara `currency` (sem "R$").
+ * Ex.: 6500 → "65,00". É o formato que `MaskedInput`/`parseBRLToCentavos`
+ * esperam; use ao semear um input a partir de um valor já em centavos.
+ */
+export function formatCentavosParaInput(centavos: number): string {
+  return (centavos / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+/**
  * Faz o parse de uma string em pt-BR (`"1.234,56"`, `"R$ 65,00"`, `"65"`)
  * para centavos inteiros. Retorna null se não for número válido.
  */

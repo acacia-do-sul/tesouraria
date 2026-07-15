@@ -7,7 +7,11 @@ import { toast } from "sonner";
 import { MaskedInput } from "@/components/ui/masked-input";
 import { atualizarPreco } from "@/features/geracao/actions";
 import type { GradePrecoRow } from "@/features/geracao/queries";
-import { formatBRL, parseBRLToCentavos } from "@/lib/money";
+import {
+  formatBRL,
+  formatCentavosParaInput,
+  parseBRLToCentavos,
+} from "@/lib/money";
 
 type Campo = "loja" | "agape" | "festa";
 
@@ -26,7 +30,9 @@ export function PriceGrid({ grade }: { grade: GradePrecoRow[] }) {
 
   function iniciar(row: GradePrecoRow, campo: Campo) {
     setEditando({ id: row.id, campo });
-    setRascunho(String(row[campo])); // dígitos de centavos → a máscara formata
+    // Semeia com a MESMA string mascarada que o input/parse usam ("65,00"),
+    // não os centavos crus ("6500") — senão o blur sem edição multiplica por 100.
+    setRascunho(formatCentavosParaInput(row[campo]));
   }
 
   function cancelar() {

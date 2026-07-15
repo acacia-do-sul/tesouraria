@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatBRL,
+  formatCentavosParaInput,
   parseBRLToCentavos,
   rateioIgual,
   reaisToCentavos,
@@ -24,6 +25,20 @@ describe("money", () => {
     expect(parseBRLToCentavos("65")).toBe(6500);
     expect(parseBRLToCentavos("")).toBeNull();
     expect(parseBRLToCentavos("abc")).toBeNull();
+  });
+
+  it("semeia input a partir de centavos (sem R$) no formato da máscara", () => {
+    expect(formatCentavosParaInput(6500)).toBe("65,00");
+    expect(formatCentavosParaInput(0)).toBe("0,00");
+    expect(formatCentavosParaInput(123456)).toBe("1.234,56");
+  });
+
+  it("round-trip semear→parsear é identidade (regressão do bug ×100 na grade de preços)", () => {
+    for (const centavos of [0, 6500, 8000, 24300, 123456, 1_287_761]) {
+      expect(parseBRLToCentavos(formatCentavosParaInput(centavos))).toBe(
+        centavos,
+      );
+    }
   });
 
   describe("rateioIgual", () => {
