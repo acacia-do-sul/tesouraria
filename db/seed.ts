@@ -3,6 +3,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as XLSX from "xlsx";
 import {
+  brParaIso,
+  codPlano,
+  descricaoMov,
+  isMarcadorMov,
+  num,
+  type Row,
+  reaisParaCentavos,
+  reqNum,
+  reqStr,
+  SHEETS,
+  serialParaIso,
+  sheetRows,
+  str,
+} from "../lib/planilha";
+import {
   ajustes,
   centrosDeCusto,
   contas,
@@ -70,15 +85,6 @@ const MOTIVO_ABERTURA = "Saldo de abertura";
 // R$ 12.877,61 = fechamento do BB em 30/06/2026 (linha "Saldo Anterior" 30/06).
 const BB_ABERTURA_CENTAVOS = 1_287_761;
 
-const SHEETS = {
-  centro: "CentroDeCusto",
-  plano: "Plano de Contas",
-  conta: "ContaDeMovimentção",
-  obreiro: "Cadastro de Obreiros",
-  mov: "Movimentação Financeira",
-  saldo: "SaldoDeObreiros",
-} as const;
-
 /** 7 tipos de relacionamento (§5), em centavos. Espelha seed-relacionamentos.ts. */
 const RELACIONAMENTOS = [
   { cod: 1, label: "Remido com Ágape", loja: 6500, agape: 8000, festa: 3300 },
@@ -106,56 +112,8 @@ const STATUS: Record<string, "Ativo" | "Inativo"> = {
   INATIVO: "Inativo",
 };
 
-type Row = Record<string, unknown>;
-
 const wb = XLSX.read(readFileSync(XLSX_PATH), { type: "buffer" });
-
-function rows(sheet: string): Row[] {
-  const ws = wb.Sheets[sheet];
-  if (!ws) throw new Error(`aba ausente na planilha: ${sheet}`);
-  return XLSX.utils.sheet_to_json(ws, { defval: null }) as Row[];
-}
-
-function str(v: unknown): string | null {
-  if (v == null) return null;
-  const s = String(v).trim();
-  return s === "" ? null : s;
-}
-function reqStr(v: unknown, ctx: string): string {
-  const s = str(v);
-  if (s == null) throw new Error(`texto ausente: ${ctx}`);
-  return s;
-}
-function num(v: unknown): number | null {
-  if (v == null || v === "") return null;
-  const n = typeof v === "number" ? v : Number(v);
-  return Number.isNaN(n) ? null : n;
-}
-function reqNum(v: unknown, ctx: string): number {
-  const n = num(v);
-  if (n == null) throw new Error(`número ausente: ${ctx}`);
-  return n;
-}
-
-const reaisParaCentavos = (reais: number): number => Math.round(reais * 100);
-/** Código do plano como string canônica de 3 casas (1.001, 2.010, 2.500). */
-const codPlano = (n: number): string => n.toFixed(3);
-
-/** Serial de data do Excel → ISO `AAAA-MM-DD` (UTC, sem fuso; ADR-0006). */
-function serialParaIso(serial: number): string {
-  const ms = Date.UTC(1899, 11, 30) + Math.round(serial) * 86_400_000;
-  const d = new Date(ms);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-/** Texto "dd/mm/aaaa" → ISO `AAAA-MM-DD`. */
-function brParaIso(texto: string): string {
-  const [d, m, y] = texto.split("/");
-  if (!d || !m || !y) throw new Error(`data inválida: ${texto}`);
-  return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
-}
+const rows = (sheet: string): Row[] => sheetRows(wb, sheet);
 
 async function main() {
   // 1. Relacionamentos (cod único) ------------------------------------------
@@ -329,30 +287,20 @@ async function main() {
     fornecedor: boolean;
   }[] = [];
   for (const r of movRows) {
-    const tipoRaw = r["Tipo Lançamento"];
-    const cpc = r.CPC;
-    const isMarcador =
-      cpc == null ||
-      cpc === "#N/A" ||
-      (typeof tipoRaw === "string" && tipoRaw.trim() === "");
-    if (isMarcador) continue;
+    if (isMarcadorMov(r)) continue;
 
     const tipo: "Entrada" | "Saída" =
-      str(tipoRaw) === "Saída" ? "Saída" : "Entrada";
+      str(r["Tipo Lançamento"]) === "Saída" ? "Saída" : "Entrada";
     const contaNome = reqStr(r["Nome da Conta"], "mov.conta");
     const contaId = contaIdPorNome.get(contaNome);
     if (contaId == null) throw new Error(`conta '${contaNome}' não cadastrada`);
 
-    const cod = codPlano(reqNum(cpc, "mov.cpc"));
+    const cod = codPlano(reqNum(r.CPC, "mov.cpc"));
     const planoId = planoIdPorCod.get(cod) ?? null;
     const ccc = cccPorPlanoCod.get(cod);
     const centroId = ccc != null ? (centroIdPorCcc.get(ccc) ?? null) : null;
 
-    const descricao =
-      [str(r["Lançamento "]), str(r.DETALHES)]
-        .filter((v): v is string => v != null)
-        .join(" — ")
-        .slice(0, 240) || null;
+    const descricao = descricaoMov(r);
 
     // A planilha já traz Saídas como negativas; normalizamos pelo `tipo` para
     // não depender do sinal da origem (Entrada = +, Saída = −).

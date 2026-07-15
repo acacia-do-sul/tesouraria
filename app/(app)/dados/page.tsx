@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { competenciasDisponiveis } from "@/features/dados/relatorio";
 import { formatCompetencia, hojeISO } from "@/lib/dates";
+import { ImportPanel } from "./_components/import-panel";
 
 /**
  * Tela "Dados" (tickets 06/07): hospeda export e import de planilha. Entrega o
@@ -123,6 +124,8 @@ export default async function DadosPage() {
           </form>
         )}
       </section>
+
+      <ImportPanel />
     </div>
   );
 }
