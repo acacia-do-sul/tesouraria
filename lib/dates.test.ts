@@ -5,6 +5,7 @@ import {
   formatCompetencia,
   formatCompetenciaLongo,
   isCompetencia,
+  isDataISO,
   isoDateToBR,
   proximaCompetencia,
 } from "./dates";
@@ -57,5 +58,14 @@ describe("datas civis", () => {
 
   it("volta de ISO para dd/mm/aaaa", () => {
     expect(isoDateToBR("2026-06-30")).toBe("30/06/2026");
+  });
+
+  it("valida data ISO real (rejeita mês/dia impossíveis)", () => {
+    expect(isDataISO("2026-07-15")).toBe(true);
+    expect(isDataISO("2026-06-30")).toBe(true);
+    expect(isDataISO("2026-13-45")).toBe(false);
+    expect(isDataISO("2026-02-30")).toBe(false);
+    expect(isDataISO("2026-7-5")).toBe(false);
+    expect(isDataISO("15/07/2026")).toBe(false);
   });
 });

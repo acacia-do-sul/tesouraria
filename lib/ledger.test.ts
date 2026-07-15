@@ -56,6 +56,38 @@ describe("calcularSaldo", () => {
     // 20000 - 5000 - 35600
     expect(saldo).toBe(-20600);
   });
+
+  describe("ateData (Data de Apuração)", () => {
+    const fontes: FontesLedger = {
+      mensalidades: [
+        { data: "2026-07-01", valor: 17800 }, // competência 07
+        { data: "2026-08-01", valor: 17800 }, // competência 08
+      ],
+      pagamentos: [{ data: "2026-07-15", valor: 20000 }],
+      ajustes: [{ data: "2026-06-30", valor: -5000 }], // saldo de abertura
+    };
+
+    it("sem ateData é o saldo ao vivo (idêntico ao corrente único)", () => {
+      expect(calcularSaldo(fontes)).toBe(calcularSaldo(fontes, {}));
+      expect(calcularSaldo(fontes)).toBe(-20600);
+    });
+
+    it("apura no meio de julho: exclui a mensalidade de agosto", () => {
+      // abertura -5000 + pagamento 20000 - mensalidade julho 17800 = -2800
+      expect(calcularSaldo(fontes, { ateData: "2026-07-15" })).toBe(-2800);
+    });
+
+    it("apura em 30/06: só a abertura entra (congelamento ≤06/2026)", () => {
+      expect(calcularSaldo(fontes, { ateData: "2026-06-30" })).toBe(-5000);
+    });
+
+    it("é inclusivo na data exata do lançamento", () => {
+      // em 01/07 a mensalidade de julho já conta (abertura -5000 - 17800)
+      expect(calcularSaldo(fontes, { ateData: "2026-07-01" })).toBe(-22800);
+      // um dia antes, não
+      expect(calcularSaldo(fontes, { ateData: "2026-06-30" })).toBe(-5000);
+    });
+  });
 });
 
 describe("montarExtrato", () => {

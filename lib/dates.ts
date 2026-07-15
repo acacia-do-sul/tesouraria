@@ -76,3 +76,28 @@ export function isoDateToBR(iso: string): string {
   const [aaaa, mm, dd] = iso.split("-");
   return `${dd}/${mm}/${aaaa}`;
 }
+
+/**
+ * Dia civil de hoje em São Paulo, ISO `AAAA-MM-DD` — para defaults de UI e nomes
+ * de arquivo. Usa o fuso da Loja (não UTC do servidor); `en-CA` já formata em ISO.
+ */
+export function hojeISO(): string {
+  return new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Sao_Paulo",
+  });
+}
+
+/** `"2026-07-15"` é uma data civil ISO real? (rejeita `2026-13-45` etc.) */
+export function isDataISO(iso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso;
+}
+
+/**
+ * Fronteira histórico × ao vivo (§7 / issue 05): a abertura das contas e o Saldo
+ * de Abertura dos obreiros já embutem tudo até esta data. Lançamentos com `data`
+ * maior que o corte são "ao vivo" (movem o saldo bancário, são atribuíveis).
+ * Constante de domínio compartilhada — não duplicar por módulo.
+ */
+export const CORTE_HISTORICO = "2026-06-30";

@@ -25,9 +25,28 @@ export type FontesLedger = {
 
 const soma = (xs: Lancamento[]) => xs.reduce((acc, x) => acc + x.valor, 0);
 
+export type OpcoesSaldo = {
+  /**
+   * Apura o saldo só com lançamentos até esta data (ISO `AAAA-MM-DD`, inclusive)
+   * — a **Data de Apuração** (CONTEXT.md). Como a mensalidade usa o 1º dia da
+   * competência, `data ≤ D` equivale a "competência ≤ mês de D". Sem valor =
+   * saldo ao vivo (soma tudo). Não muda o corrente único (ADR-0002/0003): é só o
+   * ponto no tempo em que se lê o corrente.
+   */
+  ateData?: string;
+};
+
 /** Saldo derivado (centavos). Negativo = deve. */
-export function calcularSaldo(f: FontesLedger): number {
-  return soma(f.pagamentos) + soma(f.ajustes) - soma(f.mensalidades);
+export function calcularSaldo(
+  f: FontesLedger,
+  opcoes: OpcoesSaldo = {},
+): number {
+  const { ateData } = opcoes;
+  const ate = (xs: Lancamento[]) =>
+    ateData ? xs.filter((x) => x.data <= ateData) : xs;
+  return (
+    soma(ate(f.pagamentos)) + soma(ate(f.ajustes)) - soma(ate(f.mensalidades))
+  );
 }
 
 export type LinhaExtrato = {

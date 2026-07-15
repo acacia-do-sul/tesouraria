@@ -1,5 +1,6 @@
 import { getSession } from "@/features/auth/session";
 import { dumpAllTables } from "@/features/dados/queries";
+import { hojeISO } from "@/lib/dates";
 import { tablesToXlsx } from "@/lib/xlsx";
 
 // SheetJS + postgres-js exigem runtime Node; e o dump é sempre "de agora".
@@ -18,16 +19,12 @@ export async function GET() {
   }
 
   const buffer = tablesToXlsx(await dumpAllTables());
-  // dia civil de São Paulo (não UTC) no nome do arquivo — en-CA formata AAAA-MM-DD.
-  const data = new Date().toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
 
   return new Response(new Uint8Array(buffer), {
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="backup-acacia-do-sul-${data}.xlsx"`,
+      "Content-Disposition": `attachment; filename="backup-acacia-do-sul-${hojeISO()}.xlsx"`,
       "Cache-Control": "no-store",
     },
   });

@@ -3,6 +3,7 @@ import { desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { contas, geracoes, movimentacoes } from "@/db/schema";
 import { listObreiros } from "@/features/obreiros/queries";
+import { CORTE_HISTORICO } from "@/lib/dates";
 
 export type MovLite = {
   id: number;
@@ -12,9 +13,6 @@ export type MovLite = {
   descricao: string | null;
   contaNome: string;
 };
-
-/** Fronteira histórico × ao vivo (§7): a abertura já embute tudo até 30/06. */
-const CORTE = "2026-06-30";
 
 /**
  * Números do Dashboard para a competência selecionada. Tudo derivado do dado
@@ -39,7 +37,7 @@ export async function getDashboard(competencia: string) {
     db
       .select({ v: sql<string>`coalesce(sum(valor), 0)` })
       .from(movimentacoes)
-      .where(gt(movimentacoes.data, CORTE)),
+      .where(gt(movimentacoes.data, CORTE_HISTORICO)),
     db
       .select({
         entradas: sql<string>`coalesce(sum(case when valor > 0 then valor else 0 end), 0)`,

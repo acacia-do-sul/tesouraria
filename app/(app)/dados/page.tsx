@@ -1,12 +1,18 @@
-import { Database, Download } from "lucide-react";
+import { Database, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { competenciasDisponiveis } from "@/features/dados/relatorio";
+import { formatCompetencia, hojeISO } from "@/lib/dates";
 
 /**
- * Tela "Dados" (ticket 06): hospeda export e import de planilha. Nesta primeira
- * fatia entrega o Backup Completo; Relatório do Mês (07) e Import (08+) entram
- * como novos cards aqui depois.
+ * Tela "Dados" (tickets 06/07): hospeda export e import de planilha. Entrega o
+ * Backup Completo (06) e o Relatório do Mês (07); o Import (08+) entra como novo
+ * card aqui depois.
  */
-export default function DadosPage() {
+export default async function DadosPage() {
+  const competencias = await competenciasDisponiveis();
+  const hoje = hojeISO();
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
       <div>
@@ -50,6 +56,72 @@ export default function DadosPage() {
             </a>
           </Button>
         </div>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <div className="flex items-center gap-3 border-b p-4">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <FileSpreadsheet className="size-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">Relatório do mês</h3>
+            <p className="text-xs text-muted-foreground">
+              Curado · para apresentação
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-3 p-4 text-sm">
+          <p className="text-muted-foreground">
+            Um <span className="font-mono">.xlsx</span> limpo com o{" "}
+            <b>Razão do mês</b>, o <b>Saldo dos obreiros</b> e uma <b>capa</b>{" "}
+            de totais. O saldo é apurado na data escolhida (padrão: hoje).
+          </p>
+        </div>
+
+        {competencias.length === 0 ? (
+          <div className="border-t bg-muted/30 p-4 text-sm text-muted-foreground">
+            Nenhuma competência com movimentação ainda.
+          </div>
+        ) : (
+          <form
+            method="get"
+            action="/dados/relatorio"
+            className="flex flex-wrap items-end gap-3 border-t bg-muted/30 p-4"
+          >
+            <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+              Competência
+              <select
+                name="competencia"
+                defaultValue={competencias[0]}
+                className="h-9 rounded-md border border-input bg-transparent px-3 text-sm text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                {competencias.map((c) => (
+                  <option key={c} value={c}>
+                    {formatCompetencia(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label
+              htmlFor="apuracao"
+              className="flex flex-col gap-1 text-xs font-medium text-muted-foreground"
+            >
+              Data de apuração
+              <Input
+                id="apuracao"
+                type="date"
+                name="apuracao"
+                defaultValue={hoje}
+                className="w-40"
+              />
+            </label>
+            <Button type="submit">
+              <Download className="size-4" />
+              Baixar relatório (.xlsx)
+            </Button>
+          </form>
+        )}
       </section>
     </div>
   );
