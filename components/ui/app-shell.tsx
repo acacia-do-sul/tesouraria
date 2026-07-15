@@ -5,6 +5,7 @@ import {
   Boxes,
   ChevronDown,
   ChevronRight,
+  Database,
   LayoutGrid,
   ListTree,
   LogOut,
@@ -35,6 +36,7 @@ const OPERACIONAL: NavItem[] = [
     label: "Geração",
     icon: <Sparkles className="size-4" />,
   },
+  { href: "/dados", label: "Dados", icon: <Database className="size-4" /> },
 ];
 
 const CADASTROS: NavItem[] = [
@@ -60,6 +62,7 @@ const TITULOS: Record<string, string> = {
   "/obreiros": "Obreiros",
   "/movimentacoes": "Movimentações",
   "/geracao": "Geração de competência",
+  "/dados": "Dados",
   "/cadastros/plano": "Plano de Contas",
   "/cadastros/centros": "Centros de Custo",
   "/cadastros/contas": "Contas de Movimentação",

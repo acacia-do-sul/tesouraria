@@ -104,6 +104,13 @@ digitado direto: resulta de três fontes rastreáveis — Mensalidades geradas
 Abertura).
 _Avoid_: dívida, débito, pendência (quando referindo-se ao número com sinal).
 
+**Data de Apuração**:
+A data em que o Saldo do Obreiro é medido. Por padrão é "hoje" (saldo ao vivo);
+um Relatório pode fixar uma data anterior, e então o saldo considera apenas
+lançamentos até ela. Não muda o modelo de corrente único — é só o ponto no tempo
+em que se lê o corrente.
+_Avoid_: data de fechamento, data-base.
+
 **Ajuste**:
 Um lançamento explícito e rastreável que altera o Saldo de um obreiro **por fora**
 do fluxo mensalidade/pagamento — perdão de dívida, correção de erro, acerto
@@ -116,3 +123,25 @@ O Ajuste especial que estabelece o ponto de partida do saldo de um obreiro na
 virada da planilha para o sistema (a coluna "SALDO ANTERIOR" da planilha). É a
 dívida/crédito herdado que antecede qualquer mensalidade ou pagamento do sistema.
 _Avoid_: saldo anterior, saldo inicial.
+
+## Importação e exportação
+
+**Backup Completo**:
+Exportação fiel (1:1) de todo o estado do sistema num arquivo xlsx, para
+portabilidade e guarda. Não passa por lógica de negócio e **não é
+re-importável** — serve para o dado nunca ficar preso, não para round-trip.
+_Avoid_: exportar tudo, dump.
+
+**Relatório do Mês**:
+Exportação curada e apresentável de uma competência — Razão do mês, Saldo dos
+Obreiros e uma capa de totais — na versão limpa das abas familiares da planilha
+(sem marcadores, sem pivô). É documento de apresentação, **não é re-importável**.
+_Avoid_: fechamento, prestação de contas (esse é o uso; o Relatório é o arquivo).
+
+**Lote de Importação**:
+Uma execução de import da planilha de controle para o razão. É **revisado em
+preview** antes de gravar e **reversível como unidade** (desfaz o lote inteiro).
+Traz só o que ainda não existe (dedup por impressão digital) e cria cadastro que
+falta, nunca alterando o que já existe (o app vence divergências).
+_Avoid_: sincronização, importação recorrente (o Lote é a execução; não há
+espelhamento bidirecional).
