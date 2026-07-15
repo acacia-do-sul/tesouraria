@@ -22,6 +22,10 @@ next-env.d.ts
 # Excel lock/temp files
 ~$*.xlsx
 
+# Planilha real com dados pessoais dos obreiros — NUNCA versionar (LGPD).
+# Mantida apenas localmente para rodar os seeds (db/seed.ts).
+ControleFinanceiro_AcaciaDoSul.xlsx
+
 # Logs / OS
 *.log
 npm-debug.log*
