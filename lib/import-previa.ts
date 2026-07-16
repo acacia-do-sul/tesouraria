@@ -34,8 +34,11 @@ export type PreviaMov = {
   descricao: string | null;
   conta: string | null;
   plano: string | null;
+  planoCod: string | null;
   status: StatusMov;
   atribuicao: string | null;
+  /** PLACET do obreiro que receberá a atribuição (só em linha nova resolvida). */
+  pagadorPlacet: number | null;
   aviso: string | null;
 };
 
@@ -46,12 +49,29 @@ export type TipoCad =
   | "Conta"
   | "Centro de custo";
 
+/**
+ * Origem estruturada de uma linha de cadastro — o que a gravação (ticket 09)
+ * precisa para inserir. Anda junto com a linha de exibição para garantir que o
+ * que é gravado é exatamente o que a prévia mostrou (mesma ordem, mesmo índice).
+ */
+export type FonteCad =
+  | { kind: "centro"; nome: string }
+  | { kind: "conta"; nome: string }
+  | { kind: "plano"; cod: string; nome: string; tipo: string }
+  | {
+      kind: "obreiro";
+      placet: number;
+      nome: string;
+      codRelacionamento: number;
+    };
+
 export type PreviaCad = {
   tipo: TipoCad;
   chave: string;
   cria: string;
   status: StatusCad;
   aviso: string | null;
+  fonte: FonteCad;
 };
 
 export type ContadoresPrevia = {
@@ -101,6 +121,7 @@ function montarCadastros(
         cria: nome,
         status: "criar",
         aviso: null,
+        fonte: { kind: "centro", nome },
       });
     }
   }
@@ -114,6 +135,7 @@ function montarCadastros(
         cria: nome,
         status: "criar",
         aviso: null,
+        fonte: { kind: "conta", nome },
       });
     }
   }
@@ -121,6 +143,12 @@ function montarCadastros(
   const planoBanco = new Map(snap.planos.map((p) => [p.cod, p.nome]));
   for (const p of dedupePorChave(cad.planos, (x) => x.cod)) {
     const existente = planoBanco.get(p.cod);
+    const fonte: FonteCad = {
+      kind: "plano",
+      cod: p.cod,
+      nome: p.nome,
+      tipo: p.tipo,
+    };
     if (existente == null) {
       cadastros.push({
         tipo: "Plano de contas",
@@ -128,6 +156,7 @@ function montarCadastros(
         cria: `${p.nome} · ${p.tipo}`,
         status: "criar",
         aviso: null,
+        fonte,
       });
     } else if (normalizarTexto(existente) !== normalizarTexto(p.nome)) {
       cadastros.push({
@@ -136,6 +165,7 @@ function montarCadastros(
         cria: p.nome,
         status: "app-vence",
         aviso: `Já existe como “${existente}” — app vence, nada muda`,
+        fonte,
       });
     }
   }
@@ -143,6 +173,12 @@ function montarCadastros(
   const obreiroBanco = new Map(snap.obreiros.map((o) => [o.placet, o.nome]));
   for (const o of dedupePorChave(cad.obreiros, (x) => String(x.placet))) {
     const existente = obreiroBanco.get(o.placet);
+    const fonte: FonteCad = {
+      kind: "obreiro",
+      placet: o.placet,
+      nome: o.nome,
+      codRelacionamento: o.codRelacionamento,
+    };
     if (existente == null) {
       obreirosNovos.add(o.placet);
       cadastros.push({
@@ -151,6 +187,7 @@ function montarCadastros(
         cria: o.nome,
         status: "criar",
         aviso: null,
+        fonte,
       });
     } else if (normalizarTexto(existente) !== normalizarTexto(o.nome)) {
       cadastros.push({
@@ -159,6 +196,7 @@ function montarCadastros(
         cria: o.nome,
         status: "app-vence",
         aviso: `Já existe como “${existente}” — app vence, nada muda`,
+        fonte,
       });
     }
   }
@@ -210,8 +248,10 @@ export function montarPrevia(
         descricao: m.descricao,
         conta: m.conta,
         plano: m.plano,
+        planoCod: m.planoCod,
         status: "filtrado",
         atribuicao: null,
+        pagadorPlacet: null,
         aviso: null,
       };
     }
@@ -227,20 +267,24 @@ export function montarPrevia(
         descricao: m.descricao,
         conta: m.conta,
         plano: m.plano,
+        planoCod: m.planoCod,
         status: "pular",
         atribuicao: null,
+        pagadorPlacet: null,
         aviso: null,
       };
     }
 
     // lançamento novo → tenta atribuir ao pagador
     let atribuicao: string | null = null;
+    let pagadorPlacet: number | null = null;
     let aviso: string | null = null;
     let status: StatusMov = "novo";
     if (m.pagador) {
       const obreiro = resolverPagador(m.pagador, porPlacet, porNome);
       if (obreiro) {
         atribuicao = `${obreiro.nome} · ${obreiro.placet}`;
+        pagadorPlacet = obreiro.placet;
         if (obreirosNovos.has(obreiro.placet)) status = "novo_cad";
       } else {
         aviso = `Pagador “${m.pagador}” não bate com nenhum obreiro → entra sem atribuição`;
@@ -254,8 +298,10 @@ export function montarPrevia(
       descricao: m.descricao,
       conta: m.conta,
       plano: m.plano,
+      planoCod: m.planoCod,
       status,
       atribuicao,
+      pagadorPlacet,
       aviso,
     };
   });

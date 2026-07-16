@@ -14,6 +14,7 @@ function mov(over: Partial<MovParsed>): MovParsed {
     descricao: "Pix recebido",
     conta: "Banco do Brasil",
     plano: "Contribuição Mensal",
+    planoCod: "1.001",
     competencia: "07/2026",
     pagador: null,
     marcador: false,
@@ -74,7 +75,7 @@ describe("montarPrevia — cadastros criar-se-faltar", () => {
       centros: ["Eventos"],
       contas: ["Sicoob"],
       planos: [{ cod: "1.009", nome: "Doação", tipo: "Receita" }],
-      obreiros: [{ placet: 9999, nome: "Carlos Novato" }],
+      obreiros: [{ placet: 9999, nome: "Carlos Novato", codRelacionamento: 1 }],
     };
     const previa = montarPrevia([], cad, bancoVazio);
     const criar = previa.cadastros.filter((c) => c.status === "criar");
@@ -85,7 +86,9 @@ describe("montarPrevia — cadastros criar-se-faltar", () => {
   it("cadastro que já existe com divergência = 'app-vence' (não altera)", () => {
     const cad: CadastrosParsed = {
       ...semCadastros,
-      obreiros: [{ placet: 1234, nome: "Alexandre B. dos Santos" }],
+      obreiros: [
+        { placet: 1234, nome: "Alexandre B. dos Santos", codRelacionamento: 1 },
+      ],
     };
     const previa = montarPrevia([], cad, {
       ...bancoVazio,
@@ -124,6 +127,7 @@ describe("montarPrevia — atribuição só em lançamento novo", () => {
     expect(previa.movimentacoes[0].atribuicao).toBe(
       "Alexandre Bernardes · 1234",
     );
+    expect(previa.movimentacoes[0].pagadorPlacet).toBe(1234);
     expect(previa.contadores.atribuidas).toBe(1);
   });
 
@@ -141,7 +145,7 @@ describe("montarPrevia — atribuição só em lançamento novo", () => {
   it("pagador é um obreiro que será criado → status 'novo_cad'", () => {
     const cad: CadastrosParsed = {
       ...semCadastros,
-      obreiros: [{ placet: 9999, nome: "Carlos Novato" }],
+      obreiros: [{ placet: 9999, nome: "Carlos Novato", codRelacionamento: 1 }],
     };
     const previa = montarPrevia([mov({ pagador: "9999" })], cad, bancoVazio);
     expect(previa.movimentacoes[0].status).toBe("novo_cad");

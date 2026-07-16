@@ -1,0 +1,1 @@
+ALTER TABLE "lotes_importacao" ADD COLUMN "revertido_em" timestamp with time zone;

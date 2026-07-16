@@ -122,6 +122,7 @@ export type MovParsed = {
   descricao: string | null;
   conta: string | null;
   plano: string | null; // nome do plano (exibição)
+  planoCod: string | null; // cod do plano (CPC), para resolver o planoId na gravação
   competencia: string | null;
   pagador: string | null; // coluna "Obreiro/Fornecedor"
   marcador: boolean;
@@ -144,6 +145,7 @@ export function parseMovimentacoes(wb: XLSX.WorkBook): MovParsed[] {
         descricao,
         conta: str(r["Nome da Conta"]),
         plano: null,
+        planoCod: null,
         competencia,
         pagador,
         marcador: true,
@@ -158,6 +160,8 @@ export function parseMovimentacoes(wb: XLSX.WorkBook): MovParsed[] {
       descricao,
       conta: reqStr(r["Nome da Conta"], "mov.conta"),
       plano: str(r["Plano de Contas"]),
+      // o CPC é o código do plano no razão (mesmo que o seed usa para o planoId).
+      planoCod: codPlano(reqNum(r.CPC, "mov.cpc")),
       competencia,
       pagador,
       marcador: false,
@@ -165,7 +169,12 @@ export function parseMovimentacoes(wb: XLSX.WorkBook): MovParsed[] {
   });
 }
 
-export type ObreiroParsed = { placet: number; nome: string };
+export type ObreiroParsed = {
+  placet: number;
+  nome: string;
+  // `Cod relacionamento` → resolve o relacionamentoId (obrigatório) ao criar.
+  codRelacionamento: number;
+};
 export type PlanoParsed = { cod: string; nome: string; tipo: string };
 export type CadastrosParsed = {
   centros: string[];
@@ -193,7 +202,35 @@ export function parseCadastros(wb: XLSX.WorkBook): CadastrosParsed {
   const obreiros = sheetRows(wb, SHEETS.obreiro).map((r) => ({
     placet: reqNum(r.PLACET, "obreiro.placet"),
     nome: reqStr(r["Nome do Obreiro"], "obreiro.nome"),
+    codRelacionamento: reqNum(r["Cod relacionamento"], "obreiro.cod"),
   }));
 
   return { centros, contas, planos, obreiros };
+}
+
+/**
+ * Mapa cod-do-plano → nome-do-centro-de-custo, derivado igual ao seed (o razão
+ * não traz o centro direto: cada plano tem um `CCC`, e o centro é achado por
+ * esse CCC). Usado na gravação (ticket 09) para o `centroId` de cada lançamento.
+ */
+export function centroNomePorPlanoCod(wb: XLSX.WorkBook): Map<string, string> {
+  const cccPorCod = new Map<string, number>();
+  for (const r of sheetRows(wb, SHEETS.plano)) {
+    const ccc = num(r.CCC);
+    if (ccc != null) {
+      cccPorCod.set(codPlano(reqNum(r["Código da Conta"], "plano.cod")), ccc);
+    }
+  }
+  const nomePorCcc = new Map<number, string>();
+  for (const r of sheetRows(wb, SHEETS.centro)) {
+    const ccc = num(r.CCC);
+    const nome = str(r["CENTRO DE CUSTO"]);
+    if (ccc != null && nome != null) nomePorCcc.set(ccc, nome);
+  }
+  const out = new Map<string, string>();
+  for (const [cod, ccc] of cccPorCod) {
+    const nome = nomePorCcc.get(ccc);
+    if (nome != null) out.set(cod, nome);
+  }
+  return out;
 }

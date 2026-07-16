@@ -1,0 +1,871 @@
+{
+  "id": "a22438f7-2dff-4019-984b-6b80f60106b1",
+  "prevId": "eba62814-d11a-4aa5-8a56-aad789ec579a",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.agendamentos": {
+      "name": "agendamentos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "obreiro_id": {
+          "name": "obreiro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_agendamento",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "novo_relacionamento_id": {
+          "name": "novo_relacionamento_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "efetivo_em": {
+          "name": "efetivo_em",
+          "type": "varchar(7)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aplicado_em": {
+          "name": "aplicado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agendamentos_obreiro_id_obreiros_id_fk": {
+          "name": "agendamentos_obreiro_id_obreiros_id_fk",
+          "tableFrom": "agendamentos",
+          "tableTo": "obreiros",
+          "columnsFrom": ["obreiro_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "agendamentos_novo_relacionamento_id_relacionamentos_id_fk": {
+          "name": "agendamentos_novo_relacionamento_id_relacionamentos_id_fk",
+          "tableFrom": "agendamentos",
+          "tableTo": "relacionamentos",
+          "columnsFrom": ["novo_relacionamento_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ajustes": {
+      "name": "ajustes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "obreiro_id": {
+          "name": "obreiro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "varchar(240)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ajustes_obreiro_id_obreiros_id_fk": {
+          "name": "ajustes_obreiro_id_obreiros_id_fk",
+          "tableFrom": "ajustes",
+          "tableTo": "obreiros",
+          "columnsFrom": ["obreiro_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.atribuicoes": {
+      "name": "atribuicoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "movimentacao_id": {
+          "name": "movimentacao_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "obreiro_id": {
+          "name": "obreiro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "atribuicoes_movimentacao_id_movimentacoes_id_fk": {
+          "name": "atribuicoes_movimentacao_id_movimentacoes_id_fk",
+          "tableFrom": "atribuicoes",
+          "tableTo": "movimentacoes",
+          "columnsFrom": ["movimentacao_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "atribuicoes_obreiro_id_obreiros_id_fk": {
+          "name": "atribuicoes_obreiro_id_obreiros_id_fk",
+          "tableFrom": "atribuicoes",
+          "tableTo": "obreiros",
+          "columnsFrom": ["obreiro_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "atribuicoes_lote_id_lotes_importacao_id_fk": {
+          "name": "atribuicoes_lote_id_lotes_importacao_id_fk",
+          "tableFrom": "atribuicoes",
+          "tableTo": "lotes_importacao",
+          "columnsFrom": ["lote_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.centros_de_custo": {
+      "name": "centros_de_custo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "varchar(240)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "centros_de_custo_lote_id_lotes_importacao_id_fk": {
+          "name": "centros_de_custo_lote_id_lotes_importacao_id_fk",
+          "tableFrom": "centros_de_custo",
+          "tableTo": "lotes_importacao",
+          "columnsFrom": ["lote_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.contas": {
+      "name": "contas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_abertura": {
+          "name": "saldo_abertura",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "contas_lote_id_lotes_importacao_id_fk": {
+          "name": "contas_lote_id_lotes_importacao_id_fk",
+          "tableFrom": "contas",
+          "tableTo": "lotes_importacao",
+          "columnsFrom": ["lote_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.geracoes": {
+      "name": "geracoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "competencia": {
+          "name": "competencia",
+          "type": "varchar(7)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gerada_em": {
+          "name": "gerada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "por": {
+          "name": "por",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "n_obreiros": {
+          "name": "n_obreiros",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "geracoes_competencia_unique": {
+          "name": "geracoes_competencia_unique",
+          "nullsNotDistinct": false,
+          "columns": ["competencia"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.lotes_importacao": {
+      "name": "lotes_importacao",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "por": {
+          "name": "por",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arquivo": {
+          "name": "arquivo",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "competencia": {
+          "name": "competencia",
+          "type": "varchar(7)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "n_lancamentos": {
+          "name": "n_lancamentos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "n_cadastros": {
+          "name": "n_cadastros",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "n_atribuicoes": {
+          "name": "n_atribuicoes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mensalidades": {
+      "name": "mensalidades",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "obreiro_id": {
+          "name": "obreiro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "competencia": {
+          "name": "competencia",
+          "type": "varchar(7)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "loja": {
+          "name": "loja",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agape": {
+          "name": "agape",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "festa": {
+          "name": "festa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gerada_em": {
+          "name": "gerada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mensalidades_obreiro_id_obreiros_id_fk": {
+          "name": "mensalidades_obreiro_id_obreiros_id_fk",
+          "tableFrom": "mensalidades",
+          "tableTo": "obreiros",
+          "columnsFrom": ["obreiro_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "mensalidade_obreiro_competencia": {
+          "name": "mensalidade_obreiro_competencia",
+          "nullsNotDistinct": false,
+          "columns": ["obreiro_id", "competencia"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.movimentacoes": {
+      "name": "movimentacoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plano_id": {
+          "name": "plano_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "centro_id": {
+          "name": "centro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "varchar(240)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_movimentacao",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fornecedor": {
+          "name": "fornecedor",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "movimentacoes_conta_id_contas_id_fk": {
+          "name": "movimentacoes_conta_id_contas_id_fk",
+          "tableFrom": "movimentacoes",
+          "tableTo": "contas",
+          "columnsFrom": ["conta_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentacoes_plano_id_plano_de_contas_id_fk": {
+          "name": "movimentacoes_plano_id_plano_de_contas_id_fk",
+          "tableFrom": "movimentacoes",
+          "tableTo": "plano_de_contas",
+          "columnsFrom": ["plano_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentacoes_centro_id_centros_de_custo_id_fk": {
+          "name": "movimentacoes_centro_id_centros_de_custo_id_fk",
+          "tableFrom": "movimentacoes",
+          "tableTo": "centros_de_custo",
+          "columnsFrom": ["centro_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentacoes_lote_id_lotes_importacao_id_fk": {
+          "name": "movimentacoes_lote_id_lotes_importacao_id_fk",
+          "tableFrom": "movimentacoes",
+          "tableTo": "lotes_importacao",
+          "columnsFrom": ["lote_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.obreiros": {
+      "name": "obreiros",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "placet": {
+          "name": "placet",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relacionamento_id": {
+          "name": "relacionamento_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "status_obreiro",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Ativo'"
+        },
+        "grau": {
+          "name": "grau",
+          "type": "grau_obreiro",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contato": {
+          "name": "contato",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nascimento": {
+          "name": "nascimento",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingresso": {
+          "name": "ingresso",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "obreiros_relacionamento_id_relacionamentos_id_fk": {
+          "name": "obreiros_relacionamento_id_relacionamentos_id_fk",
+          "tableFrom": "obreiros",
+          "tableTo": "relacionamentos",
+          "columnsFrom": ["relacionamento_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "obreiros_lote_id_lotes_importacao_id_fk": {
+          "name": "obreiros_lote_id_lotes_importacao_id_fk",
+          "tableFrom": "obreiros",
+          "tableTo": "lotes_importacao",
+          "columnsFrom": ["lote_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "obreiros_placet_unique": {
+          "name": "obreiros_placet_unique",
+          "nullsNotDistinct": false,
+          "columns": ["placet"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.plano_de_contas": {
+      "name": "plano_de_contas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cod": {
+          "name": "cod",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_plano",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lote_id": {
+          "name": "lote_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "plano_de_contas_lote_id_lotes_importacao_id_fk": {
+          "name": "plano_de_contas_lote_id_lotes_importacao_id_fk",
+          "tableFrom": "plano_de_contas",
+          "tableTo": "lotes_importacao",
+          "columnsFrom": ["lote_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "plano_de_contas_cod_unique": {
+          "name": "plano_de_contas_cod_unique",
+          "nullsNotDistinct": false,
+          "columns": ["cod"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.relacionamentos": {
+      "name": "relacionamentos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cod": {
+          "name": "cod",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "loja": {
+          "name": "loja",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agape": {
+          "name": "agape",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "festa": {
+          "name": "festa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "relacionamentos_cod_unique": {
+          "name": "relacionamentos_cod_unique",
+          "nullsNotDistinct": false,
+          "columns": ["cod"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.grau_obreiro": {
+      "name": "grau_obreiro",
+      "schema": "public",
+      "values": ["Aprendiz", "Companheiro", "Mestre"]
+    },
+    "public.status_obreiro": {
+      "name": "status_obreiro",
+      "schema": "public",
+      "values": ["Ativo", "Inativo"]
+    },
+    "public.tipo_agendamento": {
+      "name": "tipo_agendamento",
+      "schema": "public",
+      "values": ["trocar", "inativar"]
+    },
+    "public.tipo_movimentacao": {
+      "name": "tipo_movimentacao",
+      "schema": "public",
+      "values": ["Entrada", "Saída"]
+    },
+    "public.tipo_plano": {
+      "name": "tipo_plano",
+      "schema": "public",
+      "values": ["Receita", "Despesa"]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

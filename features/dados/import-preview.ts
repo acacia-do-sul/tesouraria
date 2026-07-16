@@ -21,7 +21,7 @@ import {
 } from "@/lib/planilha";
 
 /** Retrato do banco para a dedup/criar-se-faltar da prévia (ticket 08). */
-async function snapshotBanco(): Promise<SnapshotBanco> {
+export async function snapshotBanco(): Promise<SnapshotBanco> {
   const [movs, centros, contasRows, planos, obs] = await Promise.all([
     db
       .select({

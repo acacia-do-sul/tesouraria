@@ -35,6 +35,29 @@ export const tipoAgendamento = pgEnum("tipo_agendamento", [
   "inativar",
 ]);
 
+/**
+ * Lote de importação (ADR-0007, ticket 09): cada import recorrente da planilha
+ * grava sob UM lote, para ser desfeito como unidade (ticket 10). Os registros que
+ * o lote cria carregam `lote_id` apontando pra cá. Contadores são os do que o lote
+ * de fato inseriu (após as remoções ✕ da prévia).
+ */
+export const lotesImportacao = pgTable("lotes_importacao", {
+  id: serial("id").primaryKey(),
+  criadoEm: timestamp("criado_em", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  por: varchar("por", { length: 160 }).notNull(),
+  arquivo: varchar("arquivo", { length: 255 }).notNull(),
+  // competência mais recente entre os lançamentos do lote (rótulo; pode faltar).
+  competencia: varchar("competencia", { length: 7 }),
+  nLancamentos: integer("n_lancamentos").notNull(),
+  nCadastros: integer("n_cadastros").notNull(),
+  nAtribuicoes: integer("n_atribuicoes").notNull(),
+  // preenchido quando o lote é desfeito (ticket 10); o registro permanece no
+  // histórico, marcado como revertido.
+  revertidoEm: timestamp("revertido_em", { withTimezone: true }),
+});
+
 /** Tabela de preços por vínculo (§5). 7 linhas de seed. Componentes em centavos. */
 export const relacionamentos = pgTable("relacionamentos", {
   id: serial("id").primaryKey(),
@@ -50,6 +73,7 @@ export const contas = pgTable("contas", {
   nome: varchar("nome", { length: 120 }).notNull(),
   tipo: varchar("tipo", { length: 60 }).notNull(),
   saldoAbertura: integer("saldo_abertura").notNull().default(0),
+  loteId: integer("lote_id").references(() => lotesImportacao.id),
 });
 
 export const planoDeContas = pgTable("plano_de_contas", {
@@ -57,12 +81,14 @@ export const planoDeContas = pgTable("plano_de_contas", {
   cod: varchar("cod", { length: 40 }).notNull().unique(),
   nome: varchar("nome", { length: 160 }).notNull(),
   tipo: tipoPlano("tipo").notNull(),
+  loteId: integer("lote_id").references(() => lotesImportacao.id),
 });
 
 export const centrosDeCusto = pgTable("centros_de_custo", {
   id: serial("id").primaryKey(),
   nome: varchar("nome", { length: 120 }).notNull(),
   descricao: varchar("descricao", { length: 240 }),
+  loteId: integer("lote_id").references(() => lotesImportacao.id),
 });
 
 export const obreiros = pgTable("obreiros", {
@@ -77,6 +103,7 @@ export const obreiros = pgTable("obreiros", {
   contato: varchar("contato", { length: 160 }),
   nascimento: date("nascimento"),
   ingresso: date("ingresso"),
+  loteId: integer("lote_id").references(() => lotesImportacao.id),
 });
 
 /** Cobrança mensal com componentes CONGELADOS no ato da geração (ADR-0001). */
@@ -125,6 +152,7 @@ export const movimentacoes = pgTable("movimentacoes", {
   tipo: tipoMovimentacao("tipo").notNull(),
   valor: integer("valor").notNull(),
   fornecedor: boolean("fornecedor").notNull().default(false),
+  loteId: integer("lote_id").references(() => lotesImportacao.id),
 });
 
 /** Rateio de uma entrada a 1+ obreiros. São os "pagamentos" do razão do obreiro. */
@@ -138,6 +166,7 @@ export const atribuicoes = pgTable("atribuicoes", {
     .references(() => obreiros.id),
   valor: integer("valor").notNull(),
   data: date("data").notNull(),
+  loteId: integer("lote_id").references(() => lotesImportacao.id),
 });
 
 /** Mudança futura (trocar relacionamento / inativar), promovida na geração (ADR-0003). */

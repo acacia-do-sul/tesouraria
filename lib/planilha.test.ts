@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import * as XLSX from "xlsx";
 import {
   brParaIso,
+  centroNomePorPlanoCod,
   codPlano,
   fingerprintMov,
   isMarcadorMov,
   normalizarTexto,
+  parseCadastros,
+  parseMovimentacoes,
   reaisParaCentavos,
   serialParaIso,
 } from "./planilha";
@@ -75,5 +79,64 @@ describe("fingerprintMov", () => {
   it("normalizarTexto colapsa espaços e minúsculas", () => {
     expect(normalizarTexto("  Ábc   DEF ")).toBe("ábc def");
     expect(normalizarTexto(null)).toBe("");
+  });
+});
+
+/** Monta um workbook mínimo em memória com as abas que o import lê. */
+function wbSintetico() {
+  const wb = XLSX.utils.book_new();
+  const add = (nome: string, linhas: Record<string, unknown>[]) =>
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(linhas), nome);
+  add("CentroDeCusto", [{ "CENTRO DE CUSTO": "Receita Ordinária", CCC: 10 }]);
+  add("Plano de Contas", [
+    {
+      "Código da Conta": 1.001,
+      "Nome da Conta": "Mensalidade",
+      Tipo: "Receita",
+      CCC: 10,
+    },
+  ]);
+  add("ContaDeMovimentção", [{ Conta: "Banco do Brasil" }]);
+  add("Cadastro de Obreiros", [
+    {
+      PLACET: 9999,
+      "Nome do Obreiro": "Carlos Novato",
+      "Cod relacionamento": 3,
+    },
+  ]);
+  add("Movimentação Financeira", [
+    {
+      Data: "16/07/2026",
+      "Tipo Lançamento": "Entrada",
+      "Nome da Conta": "Banco do Brasil",
+      "Plano de Contas": "Mensalidade",
+      CPC: 1.001,
+      Valor: 12.34,
+      "Obreiro/Fornecedor": "9999",
+      "Lançamento ": "Pix",
+    },
+  ]);
+  return wb;
+}
+
+describe("parser para a gravação (ticket 09)", () => {
+  it("parseMovimentacoes traz o cod do plano (CPC) e valor sinalizado", () => {
+    const [m] = parseMovimentacoes(wbSintetico());
+    expect(m.planoCod).toBe("1.001");
+    expect(m.valor).toBe(1234);
+    expect(m.marcador).toBe(false);
+  });
+
+  it("parseCadastros traz o cod de relacionamento do obreiro", () => {
+    const cad = parseCadastros(wbSintetico());
+    expect(cad.obreiros[0]).toMatchObject({
+      placet: 9999,
+      codRelacionamento: 3,
+    });
+  });
+
+  it("centroNomePorPlanoCod deriva o centro via CCC do plano", () => {
+    const mapa = centroNomePorPlanoCod(wbSintetico());
+    expect(mapa.get("1.001")).toBe("Receita Ordinária");
   });
 });

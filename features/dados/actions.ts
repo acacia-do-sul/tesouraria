@@ -1,12 +1,33 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireSession } from "@/features/auth/guard";
 import type { Previa } from "@/lib/import-previa";
+import { gravarLote, type ResultadoGravacao } from "./import-commit";
 import { previaDaPlanilha } from "./import-preview";
+import { desfazerLote } from "./import-undo";
 
 export type PreviaResult =
   | { ok: true; previa: Previa }
   | { ok: false; erro: string };
+
+export type GravacaoResult =
+  | { ok: true; resultado: ResultadoGravacao }
+  | { ok: false; erro: string };
+
+export type DesfazerResult = { ok: true } | { ok: false; erro: string };
+
+/** Valida o arquivo enviado (mesma regra da prévia): .xlsx presente, ≤ 20 MB. */
+function lerArquivo(formData: FormData): File | string {
+  const arquivo = formData.get("arquivo");
+  if (!(arquivo instanceof File) || arquivo.size === 0) {
+    return "Escolha um arquivo .xlsx da planilha de controle.";
+  }
+  if (arquivo.size > 20 * 1024 * 1024) {
+    return "Arquivo grande demais (máx. 20 MB).";
+  }
+  return arquivo;
+}
 
 /**
  * Gera a prévia de importação a partir do arquivo enviado (ticket 08). Só lê e
@@ -17,17 +38,8 @@ export async function gerarPreviaImport(
 ): Promise<PreviaResult> {
   await requireSession();
 
-  const arquivo = formData.get("arquivo");
-  if (!(arquivo instanceof File) || arquivo.size === 0) {
-    return {
-      ok: false,
-      erro: "Escolha um arquivo .xlsx da planilha de controle.",
-    };
-  }
-  // a planilha é lida inteira em memória; limita para não estourar o servidor.
-  if (arquivo.size > 20 * 1024 * 1024) {
-    return { ok: false, erro: "Arquivo grande demais (máx. 20 MB)." };
-  }
+  const arquivo = lerArquivo(formData);
+  if (typeof arquivo === "string") return { ok: false, erro: arquivo };
 
   try {
     const buffer = Buffer.from(await arquivo.arrayBuffer());
@@ -39,6 +51,77 @@ export async function gerarPreviaImport(
         e instanceof Error
           ? `Não consegui ler a planilha: ${e.message}`
           : "Não consegui ler a planilha.",
+    };
+  }
+}
+
+/**
+ * Confirma e grava o lote (ticket 09). Re-lê o mesmo arquivo, aplica as remoções
+ * ✕ (enviadas como lista de ids) e grava numa transação. Preview obrigatório: a
+ * gravação sempre remonta a prévia antes de escrever.
+ */
+export async function confirmarImport(
+  formData: FormData,
+): Promise<GravacaoResult> {
+  const { email } = await requireSession();
+
+  const arquivo = lerArquivo(formData);
+  if (typeof arquivo === "string") return { ok: false, erro: arquivo };
+
+  const excluidosRaw = formData.get("excluidos");
+  let excluidos = new Set<string>();
+  if (typeof excluidosRaw === "string" && excluidosRaw !== "") {
+    try {
+      const arr = JSON.parse(excluidosRaw);
+      if (Array.isArray(arr)) excluidos = new Set(arr.map(String));
+    } catch {
+      return { ok: false, erro: "Lista de remoções inválida." };
+    }
+  }
+
+  try {
+    const buffer = Buffer.from(await arquivo.arrayBuffer());
+    const resultado = await gravarLote(
+      buffer,
+      excluidos,
+      email ?? "desconhecido",
+      arquivo.name,
+    );
+    revalidatePath("/movimentacoes");
+    revalidatePath("/dados");
+    return { ok: true, resultado };
+  } catch (e) {
+    return {
+      ok: false,
+      erro:
+        e instanceof Error
+          ? `Não consegui gravar o lote: ${e.message}`
+          : "Não consegui gravar o lote.",
+    };
+  }
+}
+
+/**
+ * Desfaz um lote gravado (ticket 10). Reverte tudo que o lote criou numa
+ * transação; se a trava disparar (registro do lote mexido depois), nada muda e
+ * o motivo volta na mensagem. Sob sessão.
+ */
+export async function desfazerImport(loteId: number): Promise<DesfazerResult> {
+  await requireSession();
+
+  if (!Number.isInteger(loteId) || loteId <= 0) {
+    return { ok: false, erro: "Lote inválido." };
+  }
+
+  try {
+    await desfazerLote(loteId);
+    revalidatePath("/movimentacoes");
+    revalidatePath("/dados");
+    return { ok: true };
+  } catch (e) {
+    return {
+      ok: false,
+      erro: e instanceof Error ? e.message : "Não consegui desfazer o lote.",
     };
   }
 }
