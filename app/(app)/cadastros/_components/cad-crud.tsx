@@ -16,6 +16,8 @@ export type CrudConfig<Row extends { id: number }> = {
   fields: CadField[];
   columns: Column<Row>[];
   searchText: (r: Row) => string;
+  /** Rodapé opcional (ex.: linha de total) — recebe as linhas filtradas. */
+  footer?: (rows: Row[]) => React.ReactNode;
   toValues: (r: Row) => Record<string, string>;
   toInput: (v: Record<string, string>) => unknown;
   create: (input: unknown) => Promise<{ error?: string }>;
@@ -76,6 +78,7 @@ export function CadCrud<Row extends { id: number }>({
         data={data}
         getRowKey={(r) => r.id}
         searchText={config.searchText}
+        footer={config.footer}
         toolbar={
           <Button onClick={novo} className="gap-1.5">
             <Plus className="size-4" />

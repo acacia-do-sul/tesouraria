@@ -51,6 +51,19 @@ const config: CrudConfig<ContaRow> = {
     },
   ],
   searchText: (r) => `${r.nome} ${r.tipo}`,
+  footer: (rows) => {
+    const total = rows.reduce((s, r) => s + r.saldoAtual, 0);
+    return (
+      <tr className="border-t bg-muted/40 font-medium">
+        <td className="px-4 py-2.5">Total</td>
+        <td className="px-4 py-2.5" />
+        <td className="px-4 py-2.5 text-right">
+          <Money centavos={total} colorBySign />
+        </td>
+        <td className="px-2" />
+      </tr>
+    );
+  },
   toValues: (r) => ({
     nome: r.nome,
     tipo: r.tipo,

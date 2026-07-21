@@ -46,6 +46,10 @@ type DataTableProps<T> = {
   /** Se retornar conteúdo, substitui a `<tr>` inteira daquela linha (edição
    * inline). Deve renderizar um `<tr>` com as células alinhadas às colunas. */
   editRow?: (row: T) => React.ReactNode | null;
+  /** Rodapé (`<tfoot>`) com as linhas filtradas/ordenadas (todas, não só a
+   * página visível) — ex.: uma linha de total. Deve renderizar `<tr>`(s) com as
+   * células alinhadas às colunas. */
+  footer?: (rows: T[]) => React.ReactNode;
   /** Offset (px) para o sticky da barra/cabeçalho — use quando há uma barra de
    * filtros própria acima da tabela (ela informa a própria altura). */
   stickyTop?: number;
@@ -72,6 +76,7 @@ export function DataTable<T>({
   pageSize,
   leadingRow,
   editRow,
+  footer,
   stickyTop = 0,
 }: DataTableProps<T>) {
   const headTop = stickyTop + 52; // barra (busca/chips) ≈ 52px
@@ -279,6 +284,7 @@ export function DataTable<T>({
               })
             )}
           </tbody>
+          {footer && !vazio ? <tfoot>{footer(rows)}</tfoot> : null}
         </table>
       </div>
 

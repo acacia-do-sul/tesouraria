@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   centrosDeCusto,
@@ -6,6 +6,7 @@ import {
   movimentacoes,
   planoDeContas,
 } from "@/db/schema";
+import { CORTE_HISTORICO } from "@/lib/dates";
 import "server-only";
 
 export function listPlano() {
@@ -18,8 +19,10 @@ export function listCentros() {
 
 /**
  * Contas com o SALDO ATUAL derivado: saldo de abertura + Σ movimentações
- * (valor já é sinalizado — Entrada +, Saída −). O saldo de abertura em si só
- * aparece no modal de edição; a lista mostra o saldo atual.
+ * "ao vivo" (após o CORTE_HISTORICO). A abertura já embute tudo até o corte, então
+ * somar as movimentações anteriores contaria o histórico em dobro — por isso o
+ * filtro por data, igual ao saldo consolidado do Dashboard. O saldo de abertura em
+ * si só aparece no modal de edição; a lista mostra o saldo atual.
  */
 export async function listContas() {
   // Σ movimentações por conta num GROUP BY (uma subquery correlacionada no
@@ -32,6 +35,7 @@ export async function listContas() {
         total: sql<string>`sum(${movimentacoes.valor})`,
       })
       .from(movimentacoes)
+      .where(gt(movimentacoes.data, CORTE_HISTORICO))
       .groupBy(movimentacoes.contaId),
   ]);
   const porConta = new Map(somas.map((s) => [s.contaId, Number(s.total)]));
@@ -42,9 +46,10 @@ export async function listContas() {
 }
 
 /**
- * Extrato de uma conta: as movimentações que compõem seu saldo, com o saldo
- * corrente acumulado a partir do saldo de abertura. Linhas em ordem decrescente
- * (mais recente primeiro); `saldoCorrente` é o saldo APÓS aquele lançamento.
+ * Extrato de uma conta: as movimentações "ao vivo" (após o CORTE_HISTORICO) que
+ * compõem seu saldo, com o saldo corrente acumulado a partir do saldo de abertura
+ * (que já embute o histórico até o corte). Linhas em ordem decrescente (mais
+ * recente primeiro); `saldoCorrente` é o saldo APÓS aquele lançamento.
  */
 export async function getContaExtrato(id: number) {
   const [conta] = await db
@@ -68,7 +73,12 @@ export async function getContaExtrato(id: number) {
     .from(movimentacoes)
     .leftJoin(planoDeContas, eq(movimentacoes.planoId, planoDeContas.id))
     .leftJoin(centrosDeCusto, eq(movimentacoes.centroId, centrosDeCusto.id))
-    .where(eq(movimentacoes.contaId, id))
+    .where(
+      and(
+        eq(movimentacoes.contaId, id),
+        gt(movimentacoes.data, CORTE_HISTORICO),
+      ),
+    )
     .orderBy(asc(movimentacoes.data), asc(movimentacoes.id));
 
   let saldo = conta.saldoAbertura;

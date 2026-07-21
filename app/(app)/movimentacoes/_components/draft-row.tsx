@@ -194,8 +194,8 @@ export function DraftRow({
             className={selectCls}
             aria-label="Tipo"
           >
-            <option value="Entrada">＋ entra</option>
-            <option value="Saída">− sai</option>
+            <option value="Entrada">＋ entrada</option>
+            <option value="Saída">− saída</option>
           </select>
           <MaskedInput
             mask="currency"
