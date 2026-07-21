@@ -4,6 +4,7 @@ import { Plus, Split, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   type Column,
@@ -14,13 +15,6 @@ import { Input } from "@/components/ui/input";
 import { KebabMenu } from "@/components/ui/kebab-menu";
 import { Label } from "@/components/ui/label";
 import { Money } from "@/components/ui/money";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { StatusChip } from "@/components/ui/status-chip";
 import {
   atribuirSimples,
@@ -67,21 +61,27 @@ export function MovimentacoesList({
   const [rateioMov, setRateioMov] = useState<MovimentacaoRow | null>(null);
   const [undoMov, setUndoMov] = useState<MovimentacaoRow | null>(null);
 
-  // Filtros por Plano de Contas, Conta e intervalo de datas (AND entre si e com
-  // os chips de tipo / busca do DataTable). "all" = sem filtro.
+  // Filtros por Plano de Contas, Conta, intervalo de datas e Obreiro (AND entre si
+  // e com os chips de tipo / busca do DataTable). "all" = sem filtro.
   const [planoId, setPlanoId] = useState("all");
   const [contaId, setContaId] = useState("all");
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
+  const [obreiroId, setObreiroId] = useState("all");
 
   const filtroAtivo =
-    planoId !== "all" || contaId !== "all" || de !== "" || ate !== "";
+    planoId !== "all" ||
+    contaId !== "all" ||
+    de !== "" ||
+    ate !== "" ||
+    obreiroId !== "all";
 
   function limparFiltros() {
     setPlanoId("all");
     setContaId("all");
     setDe("");
     setAte("");
+    setObreiroId("all");
   }
 
   const filtradas = useMemo(
@@ -91,9 +91,14 @@ export function MovimentacoesList({
         if (contaId !== "all" && m.contaId !== Number(contaId)) return false;
         if (de && m.data < de) return false;
         if (ate && m.data > ate) return false;
+        if (
+          obreiroId !== "all" &&
+          !m.atribuicoes.some((a) => a.obreiroId === Number(obreiroId))
+        )
+          return false;
         return true;
       }),
-    [movimentacoes, planoId, contaId, de, ate],
+    [movimentacoes, planoId, contaId, de, ate, obreiroId],
   );
 
   async function onAtribuir(m: MovimentacaoRow, value: string) {
@@ -228,35 +233,31 @@ export function MovimentacoesList({
           <Label className="text-xs text-muted-foreground">
             Plano de contas
           </Label>
-          <Select value={planoId} onValueChange={setPlanoId}>
-            <SelectTrigger className="h-9 w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              {planos.map((p) => (
-                <SelectItem key={p.id} value={String(p.id)}>
-                  {p.nome}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Combobox
+            value={planoId}
+            onValueChange={setPlanoId}
+            className="w-56"
+            searchPlaceholder="Buscar plano…"
+            emptyText="Nenhum plano."
+            options={[
+              { value: "all", label: "Todos" },
+              ...planos.map((p) => ({ value: String(p.id), label: p.nome })),
+            ]}
+          />
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">Conta</Label>
-          <Select value={contaId} onValueChange={setContaId}>
-            <SelectTrigger className="h-9 w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas</SelectItem>
-              {contas.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>
-                  {c.nome}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Combobox
+            value={contaId}
+            onValueChange={setContaId}
+            className="w-44"
+            searchPlaceholder="Buscar conta…"
+            emptyText="Nenhuma conta."
+            options={[
+              { value: "all", label: "Todas" },
+              ...contas.map((c) => ({ value: String(c.id), label: c.nome })),
+            ]}
+          />
         </div>
         <div className="space-y-1">
           <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">
@@ -280,6 +281,20 @@ export function MovimentacoesList({
             value={ate}
             onChange={(e) => setAte(e.target.value)}
             className="h-9 w-40"
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Obreiro</Label>
+          <Combobox
+            value={obreiroId}
+            onValueChange={setObreiroId}
+            className="w-56"
+            searchPlaceholder="Buscar obreiro…"
+            emptyText="Nenhum obreiro."
+            options={[
+              { value: "all", label: "Todos" },
+              ...obreiros.map((o) => ({ value: String(o.id), label: o.nome })),
+            ]}
           />
         </div>
         {filtroAtivo ? (

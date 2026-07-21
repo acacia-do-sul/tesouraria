@@ -4,15 +4,9 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { MaskedInput } from "@/components/ui/masked-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { StatusChip } from "@/components/ui/status-chip";
 import { registrarPagamento } from "@/features/obreiros/actions";
 import type { ContaOption, EntradaLivre } from "@/features/obreiros/queries";
@@ -126,43 +120,36 @@ export function PayPanel({
             <p className="text-xs text-muted-foreground">
               → Vira uma <b>Atribuição</b> ligada a uma entrada real do banco.
             </p>
-            <Select value={movId} onValueChange={setMovId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Entrada bancária livre…" />
-              </SelectTrigger>
-              <SelectContent>
-                {entradasLivres.length === 0 ? (
-                  <SelectItem value="none" disabled>
-                    Nenhuma entrada livre
-                  </SelectItem>
-                ) : (
-                  entradasLivres.map((e) => (
-                    <SelectItem key={e.id} value={String(e.id)}>
-                      {isoDateToBR(e.data)} · {e.descricao ?? "—"} ·{" "}
-                      {formatBRL(e.valor)} ({e.contaNome})
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
+            <Combobox
+              value={movId}
+              onValueChange={setMovId}
+              className="w-full"
+              placeholder="Entrada bancária livre…"
+              searchPlaceholder="Buscar entrada…"
+              emptyText="Nenhuma entrada livre"
+              options={entradasLivres.map((e) => ({
+                value: String(e.id),
+                label: `${isoDateToBR(e.data)} · ${e.descricao ?? "—"} · ${formatBRL(e.valor)} (${e.contaNome})`,
+              }))}
+            />
           </div>
         ) : (
           <div className="space-y-1.5">
             <p className="text-xs text-muted-foreground">
               → Cria um <b>Lançamento</b> novo (Caixa/Espécie) + Atribuição.
             </p>
-            <Select value={contaId} onValueChange={setContaId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Conta…" />
-              </SelectTrigger>
-              <SelectContent>
-                {contas.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>
-                    {c.nome} ({c.tipo})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              value={contaId}
+              onValueChange={setContaId}
+              className="w-full"
+              placeholder="Conta…"
+              searchPlaceholder="Buscar conta…"
+              emptyText="Nenhuma conta."
+              options={contas.map((c) => ({
+                value: String(c.id),
+                label: `${c.nome} (${c.tipo})`,
+              }))}
+            />
           </div>
         )}
       </div>

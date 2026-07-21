@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { MaskedInput } from "@/components/ui/masked-input";
 import { Modal } from "@/components/ui/modal";
 import { Money } from "@/components/ui/money";
@@ -16,9 +17,6 @@ import { isoDateToBR } from "@/lib/dates";
 import { formatBRL, parseBRLToCentavos } from "@/lib/money";
 
 type Fatia = { obreiroId: string; valor: string };
-
-const selectCls =
-  "h-9 flex-1 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /**
  * Modal de rateio (ticket 08). "Restante a atribuir" ao vivo; parcial permitido
@@ -113,20 +111,18 @@ export function RateioModal({
         {fatias.map((f, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: fatias são posicionais
           <div key={i} className="flex items-center gap-2">
-            <select
+            <Combobox
               value={f.obreiroId}
-              onChange={(e) => set(i, { obreiroId: e.target.value })}
-              className={selectCls}
-              aria-label="Obreiro"
-            >
-              <option value="">Escolha o obreiro…</option>
-              {obreiros.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.nome}
-                  {o.saldo < 0 ? ` · deve ${formatBRL(o.saldo)}` : ""}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => set(i, { obreiroId: v })}
+              className="flex-1"
+              placeholder="Escolha o obreiro…"
+              searchPlaceholder="Buscar obreiro…"
+              emptyText="Nenhum obreiro."
+              options={obreiros.map((o) => ({
+                value: String(o.id),
+                label: `${o.nome}${o.saldo < 0 ? ` · deve ${formatBRL(o.saldo)}` : ""}`,
+              }))}
+            />
             <MaskedInput
               mask="currency"
               value={f.valor}

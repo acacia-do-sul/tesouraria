@@ -11,6 +11,10 @@ const TAG: Record<LinhaExtrato["tipo"], React.ReactNode> = {
 
 /** Extrato/razão do obreiro: a soma É o saldo (derivado). */
 export function ExtratoList({ extrato }: { extrato: LinhaExtrato[] }) {
+  // `montarExtrato` acumula o saldo em ordem cronológica (invariante: a última
+  // linha = saldo). Exibimos do mais recente para o mais antigo, como no extrato
+  // das contas; cada linha mantém seu `saldoCorrente` (saldo após aquela linha).
+  const linhas = [...extrato].reverse();
   return (
     <div className="rounded-xl border">
       <div className="flex items-center justify-between border-b px-4 py-3">
@@ -30,7 +34,7 @@ export function ExtratoList({ extrato }: { extrato: LinhaExtrato[] }) {
             </tr>
           </thead>
           <tbody>
-            {extrato.length === 0 ? (
+            {linhas.length === 0 ? (
               <tr>
                 <td
                   colSpan={4}
@@ -40,7 +44,7 @@ export function ExtratoList({ extrato }: { extrato: LinhaExtrato[] }) {
                 </td>
               </tr>
             ) : (
-              extrato.map((l, i) => (
+              linhas.map((l, i) => (
                 <tr
                   // biome-ignore lint/suspicious/noArrayIndexKey: extrato é derivado e re-renderiza inteiro
                   key={`${l.data}-${l.tipo}-${i}`}
