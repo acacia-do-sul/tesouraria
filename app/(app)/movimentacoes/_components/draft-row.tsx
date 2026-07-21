@@ -3,6 +3,7 @@
 import { Check, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Combobox } from "@/components/ui/combobox";
 import { MaskedInput } from "@/components/ui/masked-input";
 import type { MovResult } from "@/features/movimentacoes/actions";
 import type {
@@ -15,6 +16,15 @@ import { parseBRLToCentavos } from "@/lib/money";
 
 const selectCls =
   "h-9 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+
+/** O conteúdo do `Combobox` é portalizado para fora da linha; cliques/teclas que
+ * nascem dentro dele não devem cancelar nem gravar a linha (a escolha entra só ao
+ * clicar numa opção, via onValueChange). */
+function noPopover(target: EventTarget | null) {
+  return !!(target as HTMLElement | null)?.closest?.(
+    '[data-slot="popover-content"]',
+  );
+}
 
 function hojeBR() {
   return isoDateToBR(new Date().toISOString().slice(0, 10));
@@ -70,6 +80,7 @@ export function DraftRow({
   // Clique-fora fecha o inline.
   useEffect(() => {
     function onDown(e: MouseEvent) {
+      if (noPopover(e.target)) return;
       if (rowRef.current && !rowRef.current.contains(e.target as Node)) {
         onCancel();
       }
@@ -125,6 +136,7 @@ export function DraftRow({
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
+    if (noPopover(e.target)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       commit();
@@ -158,33 +170,28 @@ export function DraftRow({
             placeholder="Descrição"
             className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           />
-          <select
+          <Combobox
             value={planoId}
-            onChange={(e) => setPlanoId(e.target.value)}
-            className={`${selectCls} w-36`}
-            aria-label="Plano"
-          >
-            {planos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome}
-              </option>
-            ))}
-          </select>
+            onValueChange={setPlanoId}
+            className="w-36"
+            searchPlaceholder="Buscar plano…"
+            emptyText="Nenhum plano."
+            options={planos.map((p) => ({
+              value: String(p.id),
+              label: p.nome,
+            }))}
+          />
         </div>
       </td>
       <td className="px-4 py-2">
-        <select
+        <Combobox
           value={contaId}
-          onChange={(e) => setContaId(e.target.value)}
-          className={selectCls}
-          aria-label="Conta"
-        >
-          {contas.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </select>
+          onValueChange={setContaId}
+          className="w-40"
+          searchPlaceholder="Buscar conta…"
+          emptyText="Nenhuma conta."
+          options={contas.map((c) => ({ value: String(c.id), label: c.nome }))}
+        />
       </td>
       <td className="px-4 py-2">
         <div className="flex justify-end gap-1.5">
@@ -207,20 +214,19 @@ export function DraftRow({
         </div>
       </td>
       <td className="px-4 py-2">
-        <select
+        <Combobox
           value={obreiroSel}
-          onChange={(e) => setObreiroSel(e.target.value)}
-          className={`${selectCls} max-w-44`}
-          aria-label="Obreiro"
-        >
-          <option value="">Atribuir depois…</option>
-          {obreiros.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.nome}
-            </option>
-          ))}
-          <option value="__forn">— Fornecedor</option>
-        </select>
+          onValueChange={setObreiroSel}
+          className="w-44"
+          placeholder="Atribuir depois…"
+          searchPlaceholder="Buscar obreiro…"
+          emptyText="Nenhum obreiro."
+          options={[
+            { value: "", label: "Atribuir depois…" },
+            ...obreiros.map((o) => ({ value: String(o.id), label: o.nome })),
+            { value: "__forn", label: "— Fornecedor" },
+          ]}
+        />
       </td>
       <td className="px-2 py-2 text-right whitespace-nowrap">
         <button

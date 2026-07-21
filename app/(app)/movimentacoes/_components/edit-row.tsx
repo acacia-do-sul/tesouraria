@@ -3,6 +3,7 @@
 import { Check, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Combobox } from "@/components/ui/combobox";
 import { MaskedInput } from "@/components/ui/masked-input";
 import { StatusChip } from "@/components/ui/status-chip";
 import type { MovResult } from "@/features/movimentacoes/actions";
@@ -23,6 +24,15 @@ const selectCls =
 
 function primeiroNome(nome: string) {
   return nome.split(" ")[0] ?? nome;
+}
+
+/** O conteúdo do `Combobox` é portalizado para fora da linha; cliques/teclas que
+ * nascem dentro dele não devem cancelar nem gravar a linha (a escolha entra só ao
+ * clicar numa opção, via onValueChange). */
+function noPopover(target: EventTarget | null) {
+  return !!(target as HTMLElement | null)?.closest?.(
+    '[data-slot="popover-content"]',
+  );
 }
 
 /**
@@ -77,6 +87,7 @@ export function EditRow({
   // Clique-fora cancela a edição.
   useEffect(() => {
     function onDown(e: MouseEvent) {
+      if (noPopover(e.target)) return;
       if (rowRef.current && !rowRef.current.contains(e.target as Node)) {
         onCancel();
       }
@@ -120,6 +131,7 @@ export function EditRow({
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
+    if (noPopover(e.target)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       commit();
@@ -153,34 +165,28 @@ export function EditRow({
             placeholder="Descrição"
             className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           />
-          <select
+          <Combobox
             value={planoId}
-            onChange={(e) => setPlanoId(e.target.value)}
-            className={`${selectCls} w-36`}
-            aria-label="Plano"
-          >
-            <option value="">— sem plano</option>
-            {planos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome}
-              </option>
-            ))}
-          </select>
+            onValueChange={setPlanoId}
+            className="w-36"
+            searchPlaceholder="Buscar plano…"
+            emptyText="Nenhum plano."
+            options={[
+              { value: "", label: "— sem plano" },
+              ...planos.map((p) => ({ value: String(p.id), label: p.nome })),
+            ]}
+          />
         </div>
       </td>
       <td className="px-4 py-2">
-        <select
+        <Combobox
           value={contaId}
-          onChange={(e) => setContaId(e.target.value)}
-          className={selectCls}
-          aria-label="Conta"
-        >
-          {contas.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </select>
+          onValueChange={setContaId}
+          className="w-40"
+          searchPlaceholder="Buscar conta…"
+          emptyText="Nenhuma conta."
+          options={contas.map((c) => ({ value: String(c.id), label: c.nome }))}
+        />
       </td>
       <td className="px-4 py-2">
         <div className="flex justify-end gap-1.5">

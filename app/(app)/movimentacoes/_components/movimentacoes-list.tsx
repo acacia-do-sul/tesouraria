@@ -136,23 +136,23 @@ export function MovimentacoesList({
     }
     return (
       <div className="flex items-center gap-1">
-        <select
-          defaultValue=""
-          onChange={(e) => {
-            if (e.target.value) onAtribuir(m, e.target.value);
+        <Combobox
+          value=""
+          onValueChange={(v) => {
+            if (v) onAtribuir(m, v);
           }}
-          className="h-8 max-w-52 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          aria-label="Atribuir"
-        >
-          <option value="">Atribuir…</option>
-          {obreiros.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.nome}
-              {o.saldo < 0 ? ` · deve ${formatBRL(o.saldo)}` : ""}
-            </option>
-          ))}
-          <option value="__forn">— Fornecedor</option>
-        </select>
+          className="w-44"
+          placeholder="Atribuir…"
+          searchPlaceholder="Buscar obreiro…"
+          emptyText="Nenhum obreiro."
+          options={[
+            ...obreiros.map((o) => ({
+              value: String(o.id),
+              label: `${o.nome}${o.saldo < 0 ? ` · deve ${formatBRL(o.saldo)}` : ""}`,
+            })),
+            { value: "__forn", label: "— Fornecedor" },
+          ]}
+        />
         {m.tipo === "Entrada" ? (
           <button
             type="button"
