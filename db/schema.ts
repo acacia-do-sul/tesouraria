@@ -25,7 +25,11 @@ export const grauObreiro = pgEnum("grau_obreiro", [
   "Companheiro",
   "Mestre",
 ]);
-export const tipoPlano = pgEnum("tipo_plano", ["Receita", "Despesa"]);
+export const tipoPlano = pgEnum("tipo_plano", [
+  "Receita",
+  "Despesa",
+  "Transferência",
+]);
 export const tipoMovimentacao = pgEnum("tipo_movimentacao", [
   "Entrada",
   "Saída",

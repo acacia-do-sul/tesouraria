@@ -26,6 +26,7 @@ import {
   atribuirSimples,
   criarMovimentacao,
   desatribuir,
+  editarMovimentacao,
   marcarFornecedor,
 } from "@/features/movimentacoes/actions";
 import type {
@@ -37,6 +38,7 @@ import type {
 import { isoDateToBR } from "@/lib/dates";
 import { formatBRL } from "@/lib/money";
 import { DraftRow } from "./draft-row";
+import { EditRow } from "./edit-row";
 import { RateioModal } from "./rateio-modal";
 
 const PAGE_SIZE = 25;
@@ -61,6 +63,7 @@ export function MovimentacoesList({
   obreiros: ObreiroAtribuir[];
 }) {
   const [adding, setAdding] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
   const [rateioMov, setRateioMov] = useState<MovimentacaoRow | null>(null);
   const [undoMov, setUndoMov] = useState<MovimentacaoRow | null>(null);
 
@@ -316,23 +319,39 @@ export function MovimentacoesList({
             />
           ) : null
         }
+        editRow={(m) =>
+          editId === m.id ? (
+            <EditRow
+              mov={m}
+              contas={contas}
+              planos={planos}
+              onCancel={() => setEditId(null)}
+              onCommit={(input) => editarMovimentacao(m.id, input)}
+            />
+          ) : null
+        }
         toolbar={
           <Button onClick={() => setAdding(true)} className="gap-1.5">
             <Plus className="size-4" /> Novo lançamento
           </Button>
         }
         rowActions={(m) =>
-          m.fornecedor || m.atribuicoes.length > 0 ? (
+          editId === m.id ? null : (
             <KebabMenu
               actions={[
-                {
-                  label: "Desfazer atribuição",
-                  destructive: true,
-                  onSelect: () => setUndoMov(m),
-                },
+                { label: "Editar", onSelect: () => setEditId(m.id) },
+                ...(m.fornecedor || m.atribuicoes.length > 0
+                  ? [
+                      {
+                        label: "Desfazer atribuição",
+                        destructive: true,
+                        onSelect: () => setUndoMov(m),
+                      },
+                    ]
+                  : []),
               ]}
             />
-          ) : null
+          )
         }
       />
 

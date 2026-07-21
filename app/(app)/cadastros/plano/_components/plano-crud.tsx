@@ -20,7 +20,7 @@ const config: CrudConfig<PlanoRow> = {
       key: "tipo",
       label: "Tipo",
       type: "select",
-      options: ["Receita", "Despesa"],
+      options: ["Receita", "Despesa", "Transferência"],
     },
   ],
   columns: [
@@ -35,7 +35,15 @@ const config: CrudConfig<PlanoRow> = {
       key: "tipo",
       label: "Tipo",
       render: (r) => (
-        <StatusChip variant={r.tipo === "Receita" ? "credito" : "deve"}>
+        <StatusChip
+          variant={
+            r.tipo === "Receita"
+              ? "credito"
+              : r.tipo === "Despesa"
+                ? "deve"
+                : "info"
+          }
+        >
           {r.tipo}
         </StatusChip>
       ),

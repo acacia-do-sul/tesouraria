@@ -3,6 +3,7 @@ import {
   fingerprintMov,
   type MovParsed,
   normalizarTexto,
+  type TipoPlano,
 } from "@/lib/planilha";
 
 /**
@@ -57,7 +58,7 @@ export type TipoCad =
 export type FonteCad =
   | { kind: "centro"; nome: string }
   | { kind: "conta"; nome: string }
-  | { kind: "plano"; cod: string; nome: string; tipo: string }
+  | { kind: "plano"; cod: string; nome: string; tipo: TipoPlano }
   | {
       kind: "obreiro";
       placet: number;

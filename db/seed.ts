@@ -12,6 +12,7 @@ import {
   reaisParaCentavos,
   reqNum,
   reqStr,
+  reqTipoPlano,
   SHEETS,
   serialParaIso,
   sheetRows,
@@ -151,7 +152,7 @@ async function main() {
   const planoValues = planoRows.map((r) => ({
     cod: codPlano(reqNum(r["Código da Conta"], "plano.cod")),
     nome: reqStr(r["Nome da Conta"], "plano.nome"),
-    tipo: reqStr(r.Tipo, "plano.tipo") as "Receita" | "Despesa",
+    tipo: reqTipoPlano(r.Tipo, "plano.tipo"),
   }));
   await db
     .insert(planoDeContas)

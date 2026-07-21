@@ -21,6 +21,7 @@ import {
   normalizarTexto,
   parseCadastros,
   parseMovimentacoes,
+  type TipoPlano,
 } from "@/lib/planilha";
 import { snapshotBanco } from "./import-preview";
 
@@ -75,7 +76,7 @@ export async function gravarLote(
   // Cadastros faltantes por tipo (a partir da fonte estruturada da prévia).
   const novosCentros: string[] = [];
   const novasContas: string[] = [];
-  const novosPlanos: { cod: string; nome: string; tipo: string }[] = [];
+  const novosPlanos: { cod: string; nome: string; tipo: TipoPlano }[] = [];
   const novosObreiros: {
     placet: number;
     nome: string;
@@ -145,7 +146,7 @@ export async function gravarLote(
         novosPlanos.map((p) => ({
           cod: p.cod,
           nome: p.nome,
-          tipo: p.tipo as "Receita" | "Despesa",
+          tipo: p.tipo,
           loteId,
         })),
       );

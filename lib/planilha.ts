@@ -175,7 +175,26 @@ export type ObreiroParsed = {
   // `Cod relacionamento` → resolve o relacionamentoId (obrigatório) ao criar.
   codRelacionamento: number;
 };
-export type PlanoParsed = { cod: string; nome: string; tipo: string };
+
+/**
+ * Tipos válidos do plano de contas — espelham o enum `tipo_plano` do schema.
+ * "Transferência" é a 3ª categoria da planilha (movimento entre contas próprias,
+ * nem receita nem despesa). Definido aqui (lib pura) para o parser validar sem
+ * depender do schema (server-only); o banco impõe o mesmo conjunto.
+ */
+export const TIPOS_PLANO = ["Receita", "Despesa", "Transferência"] as const;
+export type TipoPlano = (typeof TIPOS_PLANO)[number];
+
+/** Valida o Tipo do plano contra o enum; erro legível em vez de falha opaca no insert. */
+export function reqTipoPlano(v: unknown, ctx: string): TipoPlano {
+  const s = reqStr(v, ctx);
+  if ((TIPOS_PLANO as readonly string[]).includes(s)) return s as TipoPlano;
+  throw new Error(
+    `tipo de plano inválido em ${ctx}: “${s}” (esperado ${TIPOS_PLANO.join(", ")})`,
+  );
+}
+
+export type PlanoParsed = { cod: string; nome: string; tipo: TipoPlano };
 export type CadastrosParsed = {
   centros: string[];
   contas: string[];
@@ -196,7 +215,7 @@ export function parseCadastros(wb: XLSX.WorkBook): CadastrosParsed {
   const planos = sheetRows(wb, SHEETS.plano).map((r) => ({
     cod: codPlano(reqNum(r["Código da Conta"], "plano.cod")),
     nome: reqStr(r["Nome da Conta"], "plano.nome"),
-    tipo: reqStr(r.Tipo, "plano.tipo"),
+    tipo: reqTipoPlano(r.Tipo, "plano.tipo"),
   }));
 
   const obreiros = sheetRows(wb, SHEETS.obreiro).map((r) => ({

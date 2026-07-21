@@ -5,7 +5,7 @@ import { z } from "zod";
 export const planoSchema = z.object({
   cod: z.string().trim().min(1, "Informe o código"),
   nome: z.string().trim().min(1, "Informe o nome"),
-  tipo: z.enum(["Receita", "Despesa"]),
+  tipo: z.enum(["Receita", "Despesa", "Transferência"]),
 });
 
 export const centroSchema = z.object({

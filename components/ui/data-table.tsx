@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +43,9 @@ type DataTableProps<T> = {
   pageSize?: number;
   /** Linha fixa renderizada no topo do corpo (ex.: novo lançamento inline). */
   leadingRow?: React.ReactNode;
+  /** Se retornar conteúdo, substitui a `<tr>` inteira daquela linha (edição
+   * inline). Deve renderizar um `<tr>` com as células alinhadas às colunas. */
+  editRow?: (row: T) => React.ReactNode | null;
   /** Offset (px) para o sticky da barra/cabeçalho — use quando há uma barra de
    * filtros própria acima da tabela (ela informa a própria altura). */
   stickyTop?: number;
@@ -68,6 +71,7 @@ export function DataTable<T>({
   filters,
   pageSize,
   leadingRow,
+  editRow,
   stickyTop = 0,
 }: DataTableProps<T>) {
   const headTop = stickyTop + 52; // barra (busca/chips) ≈ 52px
@@ -243,12 +247,15 @@ export function DataTable<T>({
                 </td>
               </tr>
             ) : (
-              paginated.map((row) => (
-                <tr
-                  key={getRowKey(row)}
-                  className="border-b last:border-0 hover:bg-muted/30"
-                >
-                  {columns.map((col) => (
+              paginated.map((row) => {
+                const edit = editRow?.(row);
+                if (edit) return <Fragment key={getRowKey(row)}>{edit}</Fragment>;
+                return (
+                  <tr
+                    key={getRowKey(row)}
+                    className="border-b last:border-0 hover:bg-muted/30"
+                  >
+                    {columns.map((col) => (
                     <td
                       key={col.key}
                       className={cn(
@@ -264,11 +271,12 @@ export function DataTable<T>({
                           )}
                     </td>
                   ))}
-                  {rowActions ? (
-                    <td className="px-2 text-right">{rowActions(row)}</td>
-                  ) : null}
-                </tr>
-              ))
+                    {rowActions ? (
+                      <td className="px-2 text-right">{rowActions(row)}</td>
+                    ) : null}
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

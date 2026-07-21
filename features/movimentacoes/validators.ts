@@ -21,6 +21,22 @@ export const novaMovimentacaoSchema = z.object({
 });
 export type NovaMovimentacaoInput = z.infer<typeof novaMovimentacaoSchema>;
 
+/**
+ * Edição inline de um lançamento existente (só os campos financeiros do razão —
+ * data, descrição, conta, plano, tipo, valor). A atribuição/rateio continua
+ * sendo mexida pelos seus próprios fluxos; a action reconcilia o que a mudança
+ * de valor/tipo/data implica nas atribuições já existentes.
+ */
+export const editarMovimentacaoSchema = z.object({
+  data: isoDate,
+  descricao: z.string().trim().min(1, "Informe a descrição"),
+  contaId: z.number().int().positive("Selecione a conta"),
+  planoId: z.number().int().positive().nullable().optional(),
+  tipo: z.enum(["Entrada", "Saída"]),
+  valor: z.number().int().positive("Informe o valor"),
+});
+export type EditarMovimentacaoInput = z.infer<typeof editarMovimentacaoSchema>;
+
 /** Rateio: 1+ fatias (obreiro + valor em centavos). Soma validada na action. */
 export const rateioSchema = z.object({
   fatias: z

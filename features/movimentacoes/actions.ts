@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { atribuicoes, movimentacoes } from "@/db/schema";
 import { requireSession } from "@/features/auth/guard";
-import { novaMovimentacaoSchema, rateioSchema } from "./validators";
+import {
+  editarMovimentacaoSchema,
+  novaMovimentacaoSchema,
+  rateioSchema,
+} from "./validators";
 
 export type MovResult = { error?: string; id?: number };
 
@@ -16,6 +20,9 @@ function revalidar() {
   revalidatePath("/movimentacoes");
   // atribuições mexem no saldo derivado — revalida lista + todas as fichas
   revalidatePath("/obreiros", "layout");
+  // o valor da movimentação compõe o saldo atual da conta — revalida a lista de
+  // contas e as telas de detalhe (layout cascateia para /cadastros/contas/[id])
+  revalidatePath("/cadastros/contas", "layout");
 }
 
 /**
@@ -55,6 +62,84 @@ export async function criarMovimentacao(input: unknown): Promise<MovResult> {
   } catch {
     return { error: FALHA };
   }
+}
+
+/**
+ * Edita os campos financeiros de um lançamento existente. Reconcilia as
+ * atribuições (que copiam valor/data do lançamento; ADR-0002 deriva o saldo
+ * delas): muda a data → espelha nas atribuições; muda o valor/tipo → só cascateia
+ * quando há UMA atribuição cheia (simples), e bloqueia se for rateio/parcial
+ * (re-derivar fatias automaticamente seria arbitrário — peça pra desfazer antes).
+ */
+export async function editarMovimentacao(
+  movimentacaoId: number,
+  input: unknown,
+): Promise<MovResult> {
+  await requireSession();
+  if (!movimentacaoId) return { error: INVALIDO };
+  const p = editarMovimentacaoSchema.safeParse(input);
+  if (!p.success) return { error: p.error.issues[0]?.message ?? INVALIDO };
+  const { data, descricao, contaId, planoId, tipo, valor } = p.data;
+  const assinado = tipo === "Saída" ? -Math.abs(valor) : Math.abs(valor);
+
+  const [mov] = await db
+    .select({ valor: movimentacoes.valor, data: movimentacoes.data })
+    .from(movimentacoes)
+    .where(eq(movimentacoes.id, movimentacaoId))
+    .limit(1);
+  if (!mov) return { error: "Lançamento não encontrado" };
+
+  const atrs = await db
+    .select({ id: atribuicoes.id, valor: atribuicoes.valor })
+    .from(atribuicoes)
+    .where(eq(atribuicoes.movimentacaoId, movimentacaoId));
+
+  const valorMudou = assinado !== mov.valor;
+  const dataMudou = data !== mov.data;
+
+  // Só uma atribuição cobrindo o valor inteiro é "simples" e pode cascatear.
+  const cascataSimples =
+    atrs.length === 1 && atrs[0].valor === mov.valor ? atrs[0] : null;
+  if (valorMudou && atrs.length > 0 && !cascataSimples) {
+    return {
+      error:
+        "Lançamento rateado entre obreiros — desfaça a atribuição antes de alterar o valor ou o tipo.",
+    };
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(movimentacoes)
+        .set({
+          data,
+          descricao,
+          contaId,
+          planoId: planoId ?? null,
+          tipo,
+          valor: assinado,
+        })
+        .where(eq(movimentacoes.id, movimentacaoId));
+
+      // Espelha nas atribuições o que elas copiam do lançamento.
+      if (cascataSimples && valorMudou) {
+        await tx
+          .update(atribuicoes)
+          .set({ valor: assinado })
+          .where(eq(atribuicoes.id, cascataSimples.id));
+      }
+      if (dataMudou && atrs.length > 0) {
+        await tx
+          .update(atribuicoes)
+          .set({ data })
+          .where(eq(atribuicoes.movimentacaoId, movimentacaoId));
+      }
+    });
+  } catch {
+    return { error: FALHA };
+  }
+  revalidar();
+  return { id: movimentacaoId };
 }
 
 /** Atribuição simples: cria 1 pagamento (atribuição) da entrada a 1 obreiro. */

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."tipo_plano" ADD VALUE 'Transferência';
