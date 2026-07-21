@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { Money } from "@/components/ui/money";
 import {
   criarConta,
@@ -25,14 +27,27 @@ const config: CrudConfig<ContaRow> = {
     { key: "saldoAbertura", label: "Saldo de abertura", type: "money" },
   ],
   columns: [
-    { key: "nome", label: "Nome" },
+    {
+      key: "nome",
+      label: "Nome",
+      sortValue: (r) => r.nome.toLowerCase(),
+      render: (r) => (
+        <Link
+          href={`/cadastros/contas/${r.id}`}
+          className="group inline-flex items-center gap-1 font-medium hover:text-primary hover:underline"
+        >
+          {r.nome}
+          <ChevronRight className="size-3.5 opacity-0 transition group-hover:opacity-60" />
+        </Link>
+      ),
+    },
     { key: "tipo", label: "Tipo" },
     {
-      key: "saldoAbertura",
-      label: "Saldo de abertura",
+      key: "saldoAtual",
+      label: "Saldo atual",
       align: "right",
-      sortValue: (r) => r.saldoAbertura,
-      render: (r) => <Money centavos={r.saldoAbertura} />,
+      sortValue: (r) => r.saldoAtual,
+      render: (r) => <Money centavos={r.saldoAtual} colorBySign />,
     },
   ],
   searchText: (r) => `${r.nome} ${r.tipo}`,

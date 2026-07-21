@@ -107,7 +107,7 @@ export async function criarConta(input: unknown): Promise<CadResult> {
   } catch {
     return { error: FALHA };
   }
-  revalidatePath("/cadastros/contas");
+  revalidatePath("/cadastros/contas", "layout");
   return {};
 }
 
@@ -123,7 +123,7 @@ export async function editarConta(
   } catch {
     return { error: FALHA };
   }
-  revalidatePath("/cadastros/contas");
+  revalidatePath("/cadastros/contas", "layout");
   return {};
 }
 
@@ -134,6 +134,6 @@ export async function excluirConta(id: number): Promise<CadResult> {
   } catch {
     return { error: "Em uso — não pode ser excluída" };
   }
-  revalidatePath("/cadastros/contas");
+  revalidatePath("/cadastros/contas", "layout");
   return {};
 }

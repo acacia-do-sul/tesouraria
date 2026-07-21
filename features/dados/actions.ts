@@ -89,6 +89,7 @@ export async function confirmarImport(
     );
     revalidatePath("/movimentacoes");
     revalidatePath("/dados");
+    revalidatePath("/cadastros/contas", "layout");
     return { ok: true, resultado };
   } catch (e) {
     return {
@@ -117,6 +118,7 @@ export async function desfazerImport(loteId: number): Promise<DesfazerResult> {
     await desfazerLote(loteId);
     revalidatePath("/movimentacoes");
     revalidatePath("/dados");
+    revalidatePath("/cadastros/contas", "layout");
     return { ok: true };
   } catch (e) {
     return {
