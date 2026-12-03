@@ -1,7 +1,9 @@
 import {
   boolean,
   date,
+  index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   serial,
@@ -197,4 +199,47 @@ export const geracoes = pgTable("geracoes", {
   por: varchar("por", { length: 160 }).notNull(),
   nObreiros: integer("n_obreiros").notNull(),
   total: integer("total").notNull(),
+  /**
+   * Estado ANTERIOR dos obreiros que esta geração alterou (promoções de agendamento),
+   * para permitir desfazê-la. Só a última geração guarda snapshot: ao gerar a próxima,
+   * o das anteriores vira null (não podem mais ser desfeitas). null = não desfazível.
+   */
+  snapshot: jsonb("snapshot").$type<SnapshotGeracao>(),
 });
+
+/** Uma promoção aplicada pela geração, com o estado do obreiro ANTES dela. */
+export type SnapshotPromocao = {
+  agendamentoId: number;
+  obreiroId: number;
+  tipo: "trocar" | "inativar";
+  relacionamentoIdAntes: number;
+  statusAntes: "Ativo" | "Inativo";
+};
+export type SnapshotGeracao = SnapshotPromocao[];
+
+/**
+ * Log de auditoria (quem mudou o quê e quando). Gravado pela aplicação, na mesma
+ * transação da alteração quando possível. Lançamentos financeiros NÃO entram.
+ * `detalhes` = `{ antes, depois }` só dos campos que mudaram (ou o registro, em
+ * criação/exclusão).
+ */
+export const auditoria = pgTable(
+  "auditoria",
+  {
+    id: serial("id").primaryKey(),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+    por: varchar("por", { length: 160 }).notNull(),
+    acao: varchar("acao", { length: 40 }).notNull(),
+    entidade: varchar("entidade", { length: 40 }).notNull(),
+    entidadeId: integer("entidade_id"),
+    resumo: varchar("resumo", { length: 300 }).notNull(),
+    detalhes: jsonb("detalhes").$type<DetalhesAuditoria>(),
+  },
+  (t) => [index("auditoria_em_idx").on(t.em.desc())],
+);
+
+export type DetalhesAuditoria = {
+  antes?: Record<string, unknown>;
+  depois?: Record<string, unknown>;
+  [k: string]: unknown;
+};

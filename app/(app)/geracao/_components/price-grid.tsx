@@ -74,7 +74,7 @@ export function PriceGrid({ grade }: { grade: GradePrecoRow[] }) {
             Relacionamentos &amp; preços
           </h2>
           <p className="text-xs text-muted-foreground">
-            A régua que a geração aplica — clique num valor para editar.
+            Clique em um valor para editar.
           </p>
         </div>
       </div>
@@ -82,8 +82,8 @@ export function PriceGrid({ grade }: { grade: GradePrecoRow[] }) {
       <div className="flex items-start gap-2 border-b bg-aviso-soft px-4 py-2.5 text-xs text-aviso">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
         <p>
-          Reajuste vale só para <b>gerações futuras</b> — mensalidades já
-          geradas ficam <b>congeladas</b> e não mudam.
+          Alterações valem só para as <b>próximas gerações</b>. Mensalidades já
+          geradas não mudam.
         </p>
       </div>
 

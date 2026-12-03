@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { db } from "@/db/client";
+import { registrarAuditoria } from "@/features/auditoria/registrar";
 import { requireSession } from "@/features/auth/guard";
 import type { Previa } from "@/lib/import-previa";
 import { gravarLote, type ResultadoGravacao } from "./import-commit";
@@ -87,6 +89,17 @@ export async function confirmarImport(
       email ?? "desconhecido",
       arquivo.name,
     );
+    // Log fora da transação do lote (gravarLote abre a sua): melhor-esforço,
+    // não desfaz uma importação já gravada se o log falhar.
+    await registrarAuditoria(db, {
+      por: email,
+      acao: "import.gravar",
+      entidade: "lote",
+      entidadeId: resultado.loteId,
+      resumo: `Importou "${arquivo.name}" (lote ${resultado.loteId}): ${resultado.nLancamentos} lançamento(s), ${resultado.nCadastros} cadastro(s), ${resultado.nAtribuicoes} atribuição(ões)`,
+      detalhes: { arquivo: arquivo.name, ...resultado },
+    }).catch(() => {});
+    revalidatePath("/logs");
     revalidatePath("/movimentacoes");
     revalidatePath("/dados");
     revalidatePath("/cadastros/contas", "layout");
@@ -108,7 +121,7 @@ export async function confirmarImport(
  * o motivo volta na mensagem. Sob sessão.
  */
 export async function desfazerImport(loteId: number): Promise<DesfazerResult> {
-  await requireSession();
+  const { email } = await requireSession();
 
   if (!Number.isInteger(loteId) || loteId <= 0) {
     return { ok: false, erro: "Lote inválido." };
@@ -116,6 +129,14 @@ export async function desfazerImport(loteId: number): Promise<DesfazerResult> {
 
   try {
     await desfazerLote(loteId);
+    await registrarAuditoria(db, {
+      por: email,
+      acao: "import.desfazer",
+      entidade: "lote",
+      entidadeId: loteId,
+      resumo: `Desfez o lote de importação ${loteId}`,
+    }).catch(() => {});
+    revalidatePath("/logs");
     revalidatePath("/movimentacoes");
     revalidatePath("/dados");
     revalidatePath("/cadastros/contas", "layout");

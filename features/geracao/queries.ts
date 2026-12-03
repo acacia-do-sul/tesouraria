@@ -1,6 +1,6 @@
 import "server-only";
 import type { ExtractTablesWithRelations } from "drizzle-orm";
-import { and, asc, desc, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
 import type { PgTransaction } from "drizzle-orm/pg-core";
 import type {
   PostgresJsDatabase,
@@ -10,6 +10,7 @@ import { db } from "@/db/client";
 import type * as schema from "@/db/schema";
 import {
   agendamentos,
+  atribuicoes,
   geracoes,
   mensalidades,
   obreiros,
@@ -158,3 +159,47 @@ export async function contarObreiros() {
     .from(obreiros);
   return row?.n ?? 0;
 }
+
+/**
+ * Se a competência `C` pode ser desfeita (só a última gerada, com snapshot) e
+ * quantos pagamentos (atribuições) já caíram dentro do mês de `C` — vira aviso
+ * na confirmação, não trava (o saldo é derivado; pagamento não se liga à mensalidade).
+ */
+export async function getDesfazerInfo(competencia: string) {
+  const [ultima] = await db
+    .select({
+      competencia: geracoes.competencia,
+      temSnapshot: sql<boolean>`${geracoes.snapshot} is not null`,
+    })
+    .from(geracoes)
+    .orderBy(desc(geracoes.competencia))
+    .limit(1);
+  if (!ultima || ultima.competencia !== competencia) {
+    return {
+      podeDesfazer: false as const,
+      motivo: "só a última competência gerada pode ser desfeita.",
+      nPagamentos: 0,
+    };
+  }
+  if (!ultima.temSnapshot) {
+    return {
+      podeDesfazer: false as const,
+      motivo:
+        "gerada antes do recurso de desfazer, não guardou o estado anterior dos obreiros.",
+      nPagamentos: 0,
+    };
+  }
+  const [ano, mes] = competencia.split("-").map(Number);
+  const inicio = `${competencia}-01`;
+  const fim =
+    mes === 12
+      ? `${ano + 1}-01-01`
+      : `${ano}-${String(mes + 1).padStart(2, "0")}-01`;
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(atribuicoes)
+    .where(and(gte(atribuicoes.data, inicio), lt(atribuicoes.data, fim)));
+  return { podeDesfazer: true as const, nPagamentos: row?.n ?? 0 };
+}
+
+export type DesfazerInfo = Awaited<ReturnType<typeof getDesfazerInfo>>;
