@@ -29,6 +29,13 @@
       "when": 1784601667594,
       "tag": "0003_even_baron_strucker",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796311623981,
+      "tag": "0004_nifty_roland_deschain",
+      "breakpoints": true
     }
   ]
 }

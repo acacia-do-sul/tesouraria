@@ -1,5 +1,6 @@
 import {
   contarObreiros,
+  getDesfazerInfo,
   getGeracao,
   getMudancasQueEntram,
   getPreviaGeracao,
@@ -23,7 +24,7 @@ export default async function GeracaoPage({
   const { comp } = await searchParams;
   const competencia = comp && isCompetencia(comp) ? comp : competenciaAtual();
 
-  const [gerada, grade, mudancas, previa, historico, totalObreiros] =
+  const [gerada, grade, mudancas, previa, historico, totalObreiros, desfazer] =
     await Promise.all([
       getGeracao(competencia),
       listGradePrecos(),
@@ -31,6 +32,7 @@ export default async function GeracaoPage({
       getPreviaGeracao(competencia),
       listGeracoes(),
       contarObreiros(),
+      getDesfazerInfo(competencia),
     ]);
 
   return (
@@ -42,6 +44,7 @@ export default async function GeracaoPage({
       previa={previa}
       historico={historico}
       totalObreiros={totalObreiros}
+      desfazer={desfazer}
     />
   );
 }

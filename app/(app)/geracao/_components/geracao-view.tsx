@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { Lock, Sparkles, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -10,8 +10,9 @@ import { type Column, DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { StatusChip } from "@/components/ui/status-chip";
-import { gerarCompetencia } from "@/features/geracao/actions";
+import { desfazerGeracao, gerarCompetencia } from "@/features/geracao/actions";
 import type {
+  DesfazerInfo,
   GeracaoRow,
   GradePrecoRow,
   HistoricoRow,
@@ -73,6 +74,7 @@ export function GeracaoView({
   previa,
   historico,
   totalObreiros,
+  desfazer,
 }: {
   competencia: string;
   gerada: GeracaoRow | null;
@@ -81,9 +83,11 @@ export function GeracaoView({
   previa: PreviaGeracao;
   historico: HistoricoRow[];
   totalObreiros: number;
+  desfazer: DesfazerInfo;
 }) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [desfazerOpen, setDesfazerOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function mudarCompetencia(valor: string) {
@@ -105,6 +109,28 @@ export function GeracaoView({
       }
     });
   }
+
+  function confirmarDesfazer() {
+    startTransition(async () => {
+      const res = await desfazerGeracao({ competencia });
+      if (res.error) {
+        toast.error(res.error);
+      } else {
+        toast.success(
+          `Geração de ${formatCompetencia(competencia)} desfeita — ${res.nMensalidades} mensalidade(s) apagada(s).`,
+        );
+        router.refresh();
+      }
+    });
+  }
+
+  const desfazerDescricao = gerada
+    ? `Apaga as ${gerada.nObreiros} mensalidade(s) de ${formatCompetenciaLongo(competencia)} (${formatBRL(gerada.total)}), devolve as mudanças agendadas aplicadas nesta geração para pendentes e restaura o relacionamento/status anterior dos obreiros afetados. Fica registrado no log.${
+        desfazer.nPagamentos > 0
+          ? ` Atenção: há ${desfazer.nPagamentos} pagamento(s) com data neste mês — eles NÃO são apagados e continuam no saldo dos obreiros.`
+          : ""
+      }`
+    : "";
 
   const previaDescricao =
     previa.nMensalidades === 0
@@ -157,6 +183,31 @@ export function GeracaoView({
               <b>não duplica</b> (idempotente).
             </p>
           </div>
+          {/* Sempre visível; bloqueado quando não desfazível. O wrapper recebe o
+              hover (botão disabled não dispara eventos de mouse). */}
+          <span
+            className="ml-auto"
+            title={
+              desfazer.podeDesfazer
+                ? undefined
+                : `Não pode ser desfeita: ${desfazer.motivo}`
+            }
+          >
+            <Button
+              variant="outline"
+              className="gap-2 disabled:pointer-events-none"
+              disabled={pending || !desfazer.podeDesfazer}
+              aria-disabled={!desfazer.podeDesfazer}
+              onClick={() => setDesfazerOpen(true)}
+            >
+              {desfazer.podeDesfazer ? (
+                <Undo2 className="size-4" />
+              ) : (
+                <Lock className="size-4" />
+              )}
+              Desfazer geração
+            </Button>
+          </span>
         </div>
       ) : (
         <div>
@@ -249,6 +300,16 @@ export function GeracaoView({
         description={previaDescricao}
         confirmLabel="Gerar competência"
         onConfirm={gerar}
+      />
+
+      <ConfirmDialog
+        open={desfazerOpen}
+        onOpenChange={setDesfazerOpen}
+        destructive
+        title={`Desfazer a geração de ${formatCompetenciaLongo(competencia)}?`}
+        description={desfazerDescricao}
+        confirmLabel="Desfazer geração"
+        onConfirm={confirmarDesfazer}
       />
     </div>
   );
