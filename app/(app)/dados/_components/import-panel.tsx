@@ -527,7 +527,7 @@ function SucessoPanel({
   );
 }
 
-function Historico({
+export function Historico({
   lotes,
   aviso,
   desfazendo,

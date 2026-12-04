@@ -25,6 +25,7 @@ export type LoteHistorico = {
   nCadastros: number;
   nAtribuicoes: number;
   revertido: boolean;
+  origem: string;
   /** motivo da trava, ou null se o lote pode ser desfeito. */
   trava: string | null;
 };
@@ -92,8 +93,9 @@ export async function motivoTrava(
     return "um obreiro criado pelo lote já tem lançamentos/mensalidades por fora";
   }
 
-  // 4. A competência do lote já foi gerada (fechada).
-  if (lote.competencia) {
+  // 4. A competência do lote já foi gerada (fechada). Só para a planilha, que
+  //    traz mensalidades/saldos; o extrato só tem lançamentos do banco.
+  if (lote.competencia && lote.origem !== "extrato") {
     const [gerada] = await dbx.execute(sql`
       select 1 from geracoes where competencia = ${lote.competencia} limit 1`);
     if (gerada)
@@ -123,6 +125,7 @@ export async function listarLotes(): Promise<LoteHistorico[]> {
       nCadastros: l.nCadastros,
       nAtribuicoes: l.nAtribuicoes,
       revertido,
+      origem: l.origem,
       trava: revertido ? null : await motivoTrava(db, l),
     });
   }

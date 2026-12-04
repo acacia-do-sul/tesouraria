@@ -62,6 +62,8 @@ export const lotesImportacao = pgTable("lotes_importacao", {
   // preenchido quando o lote é desfeito (ticket 10); o registro permanece no
   // histórico, marcado como revertido.
   revertidoEm: timestamp("revertido_em", { withTimezone: true }),
+  // "planilha" (import recorrente da planilha) | "extrato" (PDF do banco).
+  origem: varchar("origem", { length: 20 }).notNull().default("planilha"),
 });
 
 /** Tabela de preços por vínculo (§5). 7 linhas de seed. Componentes em centavos. */
@@ -80,6 +82,11 @@ export const contas = pgTable("contas", {
   tipo: varchar("tipo", { length: 60 }).notNull(),
   saldoAbertura: integer("saldo_abertura").notNull().default(0),
   loteId: integer("lote_id").references(() => lotesImportacao.id),
+  /**
+   * Identificação da conta no extrato do banco (ex.: "SICOOB 3180-1/29.228-1"),
+   * para o import de extrato achar a conta sozinho. Memorizada no 1º import.
+   */
+  extratoConta: varchar("extrato_conta", { length: 60 }).unique(),
 });
 
 export const planoDeContas = pgTable("plano_de_contas", {
@@ -159,6 +166,11 @@ export const movimentacoes = pgTable("movimentacoes", {
   valor: integer("valor").notNull(),
   fornecedor: boolean("fornecedor").notNull().default(false),
   loteId: integer("lote_id").references(() => lotesImportacao.id),
+  /**
+   * Impressão digital da linha do extrato bancário que originou o lançamento
+   * (import de extrato). UNIQUE: reimportar o mesmo extrato nunca duplica.
+   */
+  extratoChave: varchar("extrato_chave", { length: 64 }).unique(),
 });
 
 /** Rateio de uma entrada a 1+ obreiros. São os "pagamentos" do razão do obreiro. */

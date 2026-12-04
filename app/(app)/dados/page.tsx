@@ -17,11 +17,11 @@ export default async function DadosPage() {
   const hoje = hojeISO();
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-      <div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
+      <div className="mx-auto w-full max-w-3xl">
         <h2 className="text-lg font-semibold tracking-tight">Dados</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Entrada e saída de planilha, separadas pelo sentido do fluxo.
+          Exportar e importar dados: planilha de controle e extrato do banco.
         </p>
       </div>
 
